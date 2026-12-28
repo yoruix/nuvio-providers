@@ -1,6 +1,6 @@
 /**
  * rogmovies - Built from src/rogmovies/
- * Generated: 2026-12-28T04:44:00.174Z
+ * Generated: 2026-12-28T05:20:47.505Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -64,257 +64,11 @@ var __async = (__this, __arguments, generator) => {
 
 // src/rogmovies/index.js
 var import_cheerio_without_node_native = __toESM(require("cheerio-without-node-native"));
-
-// src/utils/streamFormatter.js
-function normalizeServerName(raw) {
-  if (!raw)
-    return "";
-  let s = String(raw).trim();
-  s = s.replace(/\[[^\]]*\]/g, "").trim();
-  s = s.replace(/^HubCloud\s*[-–—]?\s*/i, "").trim();
-  s = s.replace(/^Hblinks\s*/i, "").trim();
-  s = s.replace(/\s+Hblinks$/i, "").trim();
-  if (/^direct\s*r2$/i.test(s) || /^r2$/i.test(s))
-    return "Direct";
-  if (/^pixeldrain$/i.test(s))
-    return "PixelDrain";
-  if (/^zipdisk(\s*server)?$/i.test(s))
-    return "ZipDisk";
-  if (/^fslv2$/i.test(s))
-    return "FSLv2";
-  if (/^fsl(\s*server)?$/i.test(s))
-    return "FSL";
-  if (/^mega(\s*server)?$/i.test(s))
-    return "Mega";
-  if (/^s3(\s*server)?$/i.test(s))
-    return "S3";
-  if (/^10gbps$/i.test(s))
-    return "10Gbps";
-  if (/^buzzserver$/i.test(s))
-    return "BuzzServer";
-  if (/^google\s*drive$/i.test(s) || /^gdrive$/i.test(s))
-    return "GDrive";
-  if (/^vidstack\s*hubstream$/i.test(s))
-    return "Hubstream";
-  if (/^gdflix$/i.test(s))
-    return "GDFlix";
-  if (/^vcloud$/i.test(s))
-    return "VCloud";
-  if (!s)
-    return "HubCloud";
-  return s;
-}
-function normalizeQuality(q, rawText = "") {
-  const str = String(q || "").trim();
-  if (/2160|4k|uhd/i.test(str))
-    return "2160p";
-  if (/1080/i.test(str))
-    return "1080p";
-  if (/720/i.test(str))
-    return "720p";
-  if (/480/i.test(str))
-    return "480p";
-  if (/360/i.test(str))
-    return "360p";
-  if (rawText) {
-    if (/\b2160p\b|\b4k\b|\buhd\b/i.test(rawText))
-      return "2160p";
-    if (/\b1080p\b/i.test(rawText))
-      return "1080p";
-    if (/\b720p\b/i.test(rawText))
-      return "720p";
-    if (/\b480p\b/i.test(rawText))
-      return "480p";
-  }
-  if (/^\d{3,4}$/.test(str))
-    return `${str}p`;
-  return str || "HD";
-}
-function parseReleaseMetadata(rawText = "") {
-  const text = String(rawText || "").replace(/_/g, " ").replace(new RegExp("(?<!\\d)\\.", "g"), " ").replace(/\.(?!\d)/g, " ");
-  const langPatterns = [
-    ["English", /\b(eng|english)\b/i],
-    ["Hindi", /\b(hin|hindi)\b/i],
-    ["Tamil", /\b(tam|tamil)\b/i],
-    ["Telugu", /\b(tel|telugu)\b/i],
-    ["Malayalam", /\b(mal|malayalam)\b/i],
-    ["Kannada", /\b(kan|kannada)\b/i],
-    ["Punjabi", /\b(pun|punjabi)\b/i],
-    ["Bengali", /\b(ben|bengali)\b/i],
-    ["Marathi", /\b(mar|marathi)\b/i],
-    ["Japanese", /\b(jap|jpn|japanese)\b/i],
-    ["Korean", /\b(kor|korean)\b/i],
-    ["Chinese", /\b(chi|zho|chinese)\b/i],
-    ["Spanish", /\b(spa|spanish)\b/i],
-    ["French", /\b(fre|fra|french)\b/i],
-    ["German", /\b(ger|deu|german)\b/i],
-    ["Italian", /\b(ita|italian)\b/i],
-    ["Russian", /\b(rus|russian)\b/i]
-  ];
-  const languages = [];
-  for (const [label, re] of langPatterns) {
-    if (re.test(text))
-      languages.push(label);
-  }
-  let audioType = "";
-  if (/\bmulti[\s-]?audio\b/i.test(text))
-    audioType = "Multi Audio";
-  else if (/\bdual[\s-]?audio\b/i.test(text))
-    audioType = "Dual Audio";
-  let source = "";
-  if (/\bblu[\s-]?ray\b|\bbdrip\b|\bbrrip\b/i.test(text))
-    source = "Blu-ray";
-  else if (/\bweb[\s-]?dl\b/i.test(text))
-    source = "WEB-DL";
-  else if (/\bweb[\s-]?rip\b/i.test(text))
-    source = "WEBRip";
-  else if (/\bhd[\s-]?rip\b/i.test(text))
-    source = "HDRip";
-  else if (/\bhdtv\b/i.test(text))
-    source = "HDTV";
-  else if (/\bdvdrip\b/i.test(text))
-    source = "DVDRip";
-  else if (/\bhdcam\b|\bcamrip\b|\bcam\b/i.test(text))
-    source = "CAM";
-  else if (/\bhdts\b|\btelesync\b/i.test(text))
-    source = "TS";
-  const remux = /\bremux\b/i.test(text);
-  const bitrateMatch = text.match(/\b(\d+(?:\.\d+)?\s*Mbps)\b/i);
-  const bitrate = bitrateMatch ? bitrateMatch[1].replace(/\s+/g, " ") : "";
-  let bitDepth = "";
-  if (/\b10[\s-]?bit\b/i.test(text))
-    bitDepth = "10Bit";
-  else if (/\b8[\s-]?bit\b/i.test(text))
-    bitDepth = "8Bit";
-  const hdr = [];
-  if (/\b(dv|dolby\s*vision|dovi)\b/i.test(text))
-    hdr.push("DV");
-  if (/\bhdr10\+/i.test(text))
-    hdr.push("HDR10+");
-  else if (/\bhdr10\b/i.test(text))
-    hdr.push("HDR10");
-  else if (/\bhdr\b/i.test(text))
-    hdr.push("HDR");
-  if (/\bhlg\b/i.test(text))
-    hdr.push("HLG");
-  let videoCodec = "";
-  if (/\b(h\s*265|x265|hevc)\b/i.test(text))
-    videoCodec = "H.265";
-  else if (/\b(h\s*264|x264|avc)\b/i.test(text))
-    videoCodec = "H.264";
-  else if (/\bav1\b/i.test(text))
-    videoCodec = "AV1";
-  else if (/\bvp9\b/i.test(text))
-    videoCodec = "VP9";
-  const audioParts = [];
-  const hasAtmos = /\batmos\b/i.test(text);
-  if (/\btruehd\s*7\s*1\b/i.test(text))
-    audioParts.push("TrueHD 7.1");
-  else if (/\btruehd\b/i.test(text))
-    audioParts.push("TrueHD");
-  if (/\b(ddp|dd\+|eac3)\s*5\s*1\b/i.test(text))
-    audioParts.unshift("DDP 5.1");
-  else if (/\b(ddp|dd\+|eac3)\b/i.test(text))
-    audioParts.unshift("DDP");
-  else if (/\b(dd|ac3)\s*5\s*1\b/i.test(text))
-    audioParts.unshift("DD 5.1");
-  else if (/\b(dd|ac3)\b/i.test(text))
-    audioParts.unshift("DD");
-  if (/\bdts[\s-]?hd\s*ma\b/i.test(text))
-    audioParts.push("DTS-HD MA");
-  else if (/\bdts[\s:]?x\b/i.test(text))
-    audioParts.push("DTS:X");
-  else if (/\bdts\b/i.test(text))
-    audioParts.push("DTS");
-  if (audioParts.length === 0) {
-    if (/\baac\b/i.test(text))
-      audioParts.push("AAC");
-    else if (/\bflac\b/i.test(text))
-      audioParts.push("FLAC");
-    else if (/\bopus\b/i.test(text))
-      audioParts.push("Opus");
-    else if (/\bmp3\b/i.test(text))
-      audioParts.push("MP3");
-  }
-  let audioCodec = audioParts.join(" + ");
-  if (hasAtmos) {
-    audioCodec = audioCodec ? `${audioCodec} Atmos` : "Atmos";
-  }
-  return {
-    languages,
-    audioType,
-    source,
-    remux,
-    bitrate,
-    bitDepth,
-    hdr,
-    videoCodec,
-    audioCodec
-  };
-}
-function formatEclipsiaStream(opts) {
-  const provider = opts.provider || "Stream";
-  const quality = normalizeQuality(opts.quality, opts.rawText);
-  const server = normalizeServerName(opts.server);
-  const size = opts.size && !/^unknown$/i.test(String(opts.size).trim()) ? String(opts.size).trim() : "";
-  const headerMode = opts.headerMode || "size";
-  const meta = parseReleaseMetadata(opts.rawText || "");
-  const languages = opts.languages && opts.languages.length > 0 ? opts.languages : meta.languages;
-  let nameParts;
-  if (headerMode === "server-first") {
-    nameParts = [provider, server || "Direct", quality];
-  } else if (headerMode === "server") {
-    nameParts = [provider, quality, server || size];
-  } else {
-    nameParts = [provider, quality, size || server];
-  }
-  const name = nameParts.filter(Boolean).join(" \u2022 ");
-  const resDisplay = headerMode === "size" ? quality.toUpperCase() : quality;
-  const sizeInBody = headerMode !== "size" || !size ? size : "";
-  const serverInBody = headerMode === "size" ? server : "";
-  const line1Parts = [resDisplay, ...languages];
-  if (sizeInBody && headerMode !== "size")
-    line1Parts.push(sizeInBody);
-  if (opts.epTag)
-    line1Parts.push(opts.epTag.trim());
-  const line2Parts = [];
-  if (meta.source)
-    line2Parts.push(meta.source);
-  if (meta.remux)
-    line2Parts.push("REMUX");
-  if (serverInBody)
-    line2Parts.push(serverInBody);
-  if (meta.bitrate)
-    line2Parts.push(meta.bitrate);
-  const line3Parts = [];
-  if (meta.bitDepth)
-    line3Parts.push(meta.bitDepth);
-  if (meta.hdr.length > 0)
-    line3Parts.push(...meta.hdr);
-  if (meta.videoCodec)
-    line3Parts.push(meta.videoCodec);
-  if (meta.audioCodec)
-    line3Parts.push(meta.audioCodec);
-  if (meta.audioType)
-    line3Parts.push(meta.audioType);
-  const lines = [
-    line1Parts.filter(Boolean).join(" \u2022 "),
-    line2Parts.filter(Boolean).join(" \u2022 "),
-    line3Parts.filter(Boolean).join(" \u2022 ")
-  ].filter(Boolean);
-  return {
-    name,
-    title: lines.join("\n"),
-    quality
-  };
-}
-
-// src/rogmovies/index.js
 var DOMAINS_URL = "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json";
 var FALLBACK_DOMAIN = "https://rogmovies.hair";
 var TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c";
 var HEADERS = {
-  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "User-Agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
   "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
 };
 var cachedDomain = null;
@@ -328,6 +82,15 @@ function fetchWithTimeout(url, options = {}, timeoutMs = 5e3) {
     if (timer)
       clearTimeout(timer);
   });
+}
+function decodeBase64(str) {
+  try {
+    if (typeof atob === "function")
+      return atob(str);
+    return Buffer.from(str, "base64").toString("binary");
+  } catch (e) {
+    return "";
+  }
 }
 function getDomain() {
   return __async(this, null, function* () {
@@ -368,40 +131,134 @@ function getTmdbInfo(tmdbId, mediaType) {
 function detectQuality(text, fallback = "1080p") {
   if (!text)
     return fallback;
-  if (/2160p|4k/i.test(text))
+  if (/2160p|4k|uhd/i.test(text))
     return "2160p";
-  const m = text.match(/\b(1080|720|480|360)p?\b/i);
+  const m = text.match(/\b(1440|1080|720|480|360)p?\b/i);
   return m ? `${m[1]}p` : fallback;
 }
-function extractFastdl(url, referer, qualityHint) {
+function pixelDrainApiUrl(href) {
+  try {
+    const u = new URL(href);
+    const id = u.pathname.replace(/\/+$/, "").split("/").pop();
+    return id ? `${u.origin}/api/file/${id}` : href;
+  } catch (e) {
+    return href;
+  }
+}
+function resolveGpdl(url) {
   return __async(this, null, function* () {
     try {
-      const res = yield fetchWithTimeout(url, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer }) }, 4500);
-      if (!res.ok)
-        return [];
-      const html = yield res.text();
-      const m = html.match(/var\s+reurl\s*=\s*["']([^"']+)["']/);
-      if (!m || !m[1])
-        return [];
-      let directUrl = m[1];
-      const linkIdx = directUrl.indexOf("link=");
-      if (linkIdx !== -1) {
-        const inner = directUrl.slice(linkIdx + 5);
-        if (inner.startsWith("http"))
-          directUrl = inner;
+      const res = yield fetchWithTimeout(url, { headers: HEADERS }, 4e3);
+      const finalUrl = res.url || "";
+      const m = /[?&]link=([^&]+)/.exec(finalUrl);
+      if (m && m[1]) {
+        return m[1].includes("%") ? decodeURIComponent(m[1]) : m[1];
       }
-      return [{ server: "G-Direct", quality: qualityHint || "1080p", url: directUrl, size: "" }];
+    } catch (e) {
+    }
+    return null;
+  });
+}
+function parseButtonServers(html, qualityHint) {
+  return __async(this, null, function* () {
+    const $ = import_cheerio_without_node_native.default.load(html);
+    const size = $("i#size").text().trim();
+    const header = $("div.card-header").text().trim();
+    const quality = detectQuality(header, qualityHint || "1080p");
+    const candidates = [];
+    $("a.btn, a[href]").each((i, el) => {
+      const href = $(el).attr("href");
+      const text = $(el).text().trim();
+      if (!href || !href.startsWith("http"))
+        return;
+      if (/telegram|t\.me|whatsapp|facebook|twitter/i.test(href))
+        return;
+      candidates.push({ href, text });
+    });
+    const pxlMatch = html.match(/var\s+pxl\s*=\s*["']([^"']+)["']/);
+    if (pxlMatch && pxlMatch[1] && pxlMatch[1].includes("pixeldrain")) {
+      candidates.push({ href: pxlMatch[1], text: "PixelDrain" });
+    }
+    const out = [];
+    const gpdlTasks = [];
+    for (const { href, text } of candidates) {
+      const lowText = text.toLowerCase();
+      const lowHref = href.toLowerCase();
+      if (/fslv2|fsl v2|fsl2/.test(lowText) || lowHref.includes(".r2.cloudflarestorage.com")) {
+        out.push({ server: "FSLv2", quality, url: href, size });
+      } else if (/pixel ?server|pixeldrain/.test(lowText) || lowHref.includes("pixeldrain")) {
+        out.push({ server: "PixelDrain", quality, url: pixelDrainApiUrl(href), size });
+      } else if (/10gbps/.test(lowText) || lowHref.includes("gpdl")) {
+        gpdlTasks.push(
+          resolveGpdl(href).then((direct) => {
+            if (direct)
+              out.push({ server: "10Gbps", quality, url: direct, size });
+          })
+        );
+      } else if (/fsl/.test(lowText) && !/\.r2\.dev$/i.test(new URL(href).hostname)) {
+        out.push({ server: "FSL", quality, url: href, size });
+      } else if (lowText.includes("download file") || lowText.includes("s3 server") || lowHref.includes("workers.dev")) {
+        const srv = lowHref.includes("workers.dev") ? "ZipDisk" : lowText.includes("s3") ? "S3" : "VCloud";
+        out.push({ server: srv, quality, url: href, size });
+      }
+    }
+    if (gpdlTasks.length > 0)
+      yield Promise.all(gpdlTasks);
+    return out;
+  });
+}
+function extractVcloudTokenTarget(html) {
+  const dbl = html.match(/var\s+url\s*=\s*atob\s*\(\s*atob\s*\(\s*['"]([^'"]+)['"]/);
+  if (dbl && dbl[1]) {
+    const decoded = decodeBase64(decodeBase64(dbl[1])).trim();
+    if (/^https?:\/\//i.test(decoded))
+      return decoded;
+  }
+  const plain = html.match(/var\s+url\s*=\s*['"](http[^'"]+)['"]/);
+  return plain ? plain[1] : "";
+}
+function extractVcloud(url, referer, qualityHint) {
+  return __async(this, null, function* () {
+    try {
+      const cookieHeaders = __spreadProps(__spreadValues({}, HEADERS), { Cookie: "xla=s4t" });
+      const res1 = yield fetchWithTimeout(url, { headers: __spreadProps(__spreadValues({}, cookieHeaders), { Referer: referer }) }, 4500);
+      if (res1.status === 403 || !res1.ok)
+        return [];
+      const html1 = yield res1.text();
+      if (html1.includes("Just a moment..."))
+        return [];
+      let target = extractVcloudTokenTarget(html1);
+      if (!target) {
+        const $1 = import_cheerio_without_node_native.default.load(html1);
+        const hopHref = $1("div.main h4 a[href]").attr("href") || $1("#download").attr("href");
+        if (hopHref) {
+          const absHop = hopHref.startsWith("http") ? hopHref : new URL(hopHref, res1.url || url).href;
+          const resHop = yield fetchWithTimeout(absHop, { headers: __spreadProps(__spreadValues({}, cookieHeaders), { Referer: res1.url || url }) }, 4500);
+          if (resHop.ok) {
+            const htmlHop = yield resHop.text();
+            target = extractVcloudTokenTarget(htmlHop);
+          }
+        }
+      }
+      if (!target || !/^https?:\/\//i.test(target))
+        return [];
+      const origin = new URL(target).origin;
+      const res2 = yield fetchWithTimeout(target, { headers: __spreadProps(__spreadValues({}, cookieHeaders), { Referer: origin + "/" }) }, 4500);
+      if (!res2.ok)
+        return [];
+      const html2 = yield res2.text();
+      return yield parseButtonServers(html2, qualityHint);
     } catch (e) {
       return [];
     }
   });
 }
-function extractHubCloudOrVcloud(url, referer, qualityHint) {
+function extractHubCloud(url, referer, qualityHint) {
   return __async(this, null, function* () {
     try {
       let currentUrl = url.replace("hubcloud.ink", "hubcloud.dad");
       const res = yield fetchWithTimeout(currentUrl, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer }) }, 4500);
-      if (res.status === 403)
+      if (res.status === 403 || !res.ok)
         return [];
       let html = yield res.text();
       if (html.includes("Just a moment..."))
@@ -414,45 +271,113 @@ function extractHubCloudOrVcloud(url, referer, qualityHint) {
           if (m)
             nextHref = m[1];
         }
+        if (!nextHref) {
+          nextHref = $first('a[href*="hubcloud.php"]').attr("href");
+        }
         if (nextHref) {
-          if (!nextHref.startsWith("http")) {
-            const u = new URL(currentUrl);
-            nextHref = `${u.protocol}//${u.hostname}/${nextHref.replace(/^\//, "")}`;
-          }
-          const res2 = yield fetchWithTimeout(nextHref, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: currentUrl }) }, 4500);
-          if (res2.status === 403)
+          const absNext = nextHref.startsWith("http") ? nextHref : new URL(nextHref, res.url || currentUrl).href;
+          const res2 = yield fetchWithTimeout(absNext, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: currentUrl }) }, 4500);
+          if (res2.status === 403 || !res2.ok)
             return [];
           html = yield res2.text();
         }
       }
-      const $ = import_cheerio_without_node_native.default.load(html);
-      const size = $("i#size").text().trim();
-      const header = $("div.card-header").text().trim();
-      const qMatch = header.match(/(\d{3,4})[pP]/);
-      const quality = qMatch ? `${qMatch[1]}p` : qualityHint || "1080p";
-      const out = [];
-      $("a.btn").each((i, el) => {
-        const href = $(el).attr("href");
-        const text = $(el).text().toLowerCase();
-        if (!href || !href.startsWith("http"))
-          return;
-        if (text.includes("download file") || text.includes("fsl") || text.includes("s3") || text.includes("mega") || href.includes("r2.dev") || href.includes("workers.dev") || href.includes("r2.cloudflarestorage")) {
-          let server = "VCloud";
-          if (href.includes("r2.dev") || href.includes("r2.cloudflarestorage"))
-            server = "Direct R2";
-          else if (href.includes("workers.dev"))
-            server = "ZipDisk";
-          else if (text.includes("fsl"))
-            server = "FSL";
-          else if (text.includes("s3"))
-            server = "S3";
-          out.push({ server, quality, url: href, size, fileName: header });
-        }
-      });
-      return out;
+      return yield parseButtonServers(html, qualityHint);
     } catch (e) {
       return [];
     }
+  });
+}
+function extractVegadrive(url, referer, qualityHint) {
+  return __async(this, null, function* () {
+    var _a;
+    try {
+      const token = url.split("?")[0].split("#")[0].split(/\/(?:s|d)\//).pop().split("/")[0];
+      if (!token || token === url)
+        return [];
+      const jar = {};
+      const call = (target, ref, accept) => __async(this, null, function* () {
+        const h = __spreadProps(__spreadValues({}, HEADERS), { Referer: ref });
+        if (accept)
+          h.Accept = accept;
+        const cookie = Object.keys(jar).map((k) => `${k}=${jar[k]}`).join("; ");
+        if (cookie)
+          h.Cookie = cookie;
+        const res = yield fetchWithTimeout(target, { headers: h }, 4e3);
+        const rawCookie = res.headers.get("set-cookie") || "";
+        const re = /(?:^|,\s*)([^=;,\s]+)=([^;,]*)/g;
+        let m;
+        while ((m = re.exec(rawCookie)) !== null)
+          jar[m[1]] = m[2];
+        const text = yield res.text();
+        let data = null;
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+        }
+        return { status: res.status, text, data, url: res.url || target };
+      });
+      const page = yield call(url, referer);
+      if (page.status === 403)
+        return [];
+      const base = new URL(page.url).origin;
+      const gateRef = `${base}/d/${token}/skydrop`;
+      const gate = yield call(gateRef, `${base}/s/${token}`);
+      if (gate.status !== 200)
+        return [];
+      const prepMatch = gate.text.match(/["']([^"']*__vega_bridge(?:\\?\/)prepare(?:\\?\/)[^"']+)["']/);
+      if (!prepMatch)
+        return [];
+      const prepUrl = new URL(prepMatch[1].replace(/\\\//g, "/"), base).href;
+      for (let i = 0; i < 3; i++) {
+        const prep = yield call(prepUrl, gateRef, "application/json");
+        if (prep.status < 200 || prep.status > 299)
+          return [];
+        if (prep.data && prep.data.ready === true)
+          break;
+        yield new Promise((r) => {
+          var _a2;
+          return setTimeout(r, Math.min(((_a2 = prep.data) == null ? void 0 : _a2.retry_after_ms) || 500, 600));
+        });
+      }
+      for (let i = 0; i < 3; i++) {
+        const dl = yield call(`${base}/download-link/${token}/skydrop`, gateRef, "application/json");
+        const link = ((_a = dl.data) == null ? void 0 : _a.download_url) || "";
+        if (dl.status === 200 && /^https?:\/\//i.test(link)) {
+          return [{ server: "V-Drive", quality: qualityHint || "1080p", url: link, size: "" }];
+        }
+        if (dl.status !== 202)
+          break;
+        yield new Promise((r) => {
+          var _a2;
+          return setTimeout(r, Math.min(((_a2 = dl.data) == null ? void 0 : _a2.retry_after_ms) || 500, 600));
+        });
+      }
+      return [];
+    } catch (e) {
+      return [];
+    }
+  });
+}
+function resolveTarget(href, referer, qualityHint) {
+  return __async(this, null, function* () {
+    const low = href.toLowerCase();
+    if (low.includes("vcloud"))
+      return extractVcloud(href, referer, qualityHint);
+    if (low.includes("hubcloud"))
+      return extractHubCloud(href, referer, qualityHint);
+    if (low.includes("vegadrive"))
+      return extractVegadrive(href, referer, qualityHint);
+    if (low.includes("pixeldrain"))
+      return [{ server: "PixelDrain", quality: qualityHint || "1080p", url: pixelDrainApiUrl(href), size: "" }];
+    if (low.includes("gpdl")) {
+      const direct = yield resolveGpdl(href);
+      return direct ? [{ server: "10Gbps", quality: qualityHint || "1080p", url: direct, size: "" }] : [];
+    }
+    if (low.includes("gdflix") || low.includes("gdlink")) {
+      return [{ server: "GDFlix", quality: qualityHint || "1080p", url: href, size: "" }];
+    }
+    return [];
   });
 }
 function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
@@ -463,6 +388,7 @@ function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
         return [];
       const html = yield res.text();
       const $ = import_cheerio_without_node_native.default.load(html);
+      const hostRe = /vcloud|hubcloud|vegadrive|pixeldrain|gpdl|gdflix|gdlink/i;
       let targets = [];
       if (mediaType === "tv" && episode != null) {
         const epNum = Number(episode);
@@ -474,9 +400,8 @@ function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
             while (next.length && !/^h[1-6]$/i.test(next.get(0).tagName)) {
               next.find("a[href]").each((j, a) => {
                 const href = $(a).attr("href");
-                if (href && /fastdl|vcloud|hubcloud|gdflix|gdlink/i.test(href)) {
+                if (href && hostRe.test(href))
                   targets.push(href);
-                }
               });
               next = next.next();
             }
@@ -484,16 +409,10 @@ function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
         });
       }
       if (targets.length === 0) {
-        targets = $("a[href]").map((i, el) => $(el).attr("href")).get().filter((h) => h && /fastdl|vcloud|hubcloud|gdflix|gdlink/i.test(h));
+        targets = $("a[href]").map((i, el) => $(el).attr("href")).get().filter((h) => h && hostRe.test(h));
       }
-      const uniqueTargets = [...new Set(targets)].slice(0, 4);
-      const extracted = yield Promise.all(uniqueTargets.map((t) => {
-        if (/fastdl/i.test(t))
-          return extractFastdl(t, url, qualityHint);
-        if (/gdflix|gdlink/i.test(t))
-          return Promise.resolve([{ server: "GDFlix", quality: qualityHint || "1080p", url: t, size: "" }]);
-        return extractHubCloudOrVcloud(t, url, qualityHint);
-      }));
+      const uniqueTargets = [...new Set(targets)].slice(0, 5);
+      const extracted = yield Promise.all(uniqueTargets.map((t) => resolveTarget(t, url, qualityHint)));
       return extracted.flat();
     } catch (e) {
       return [];
@@ -549,7 +468,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
       const linkItems = [];
       $("a[href]").each((i, el) => {
         const href = $(el).attr("href");
-        if (!href || !/nexdrive|fastdl|vcloud|hubcloud|gdflix|gdlink/i.test(href))
+        if (!href || !/nexdrive|vcloud|hubcloud|vegadrive|pixeldrain|gpdl|gdflix|gdlink/i.test(href))
           return;
         const text = $(el).text().trim();
         if (/batch|zip/i.test(text))
@@ -572,44 +491,26 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
         seenHref.add(it.href);
         return true;
       }).slice(0, 6);
-      const results = yield Promise.all(uniqueItems.map((it) => __async(this, null, function* () {
-        let items;
+      const results = yield Promise.all(uniqueItems.map((it) => {
         if (/nexdrive/i.test(it.href))
-          items = yield resolveNexdrive(it.href, postUrl, mediaType, episode, it.quality);
-        else if (/fastdl/i.test(it.href))
-          items = yield extractFastdl(it.href, postUrl, it.quality);
-        else if (/gdflix|gdlink/i.test(it.href))
-          items = [{ server: "GDFlix", quality: it.quality, url: it.href, size: "" }];
-        else
-          items = yield extractHubCloudOrVcloud(it.href, postUrl, it.quality);
-        return (items || []).map((r) => __spreadProps(__spreadValues({}, r), { ctx: it.ctx }));
-      })));
-      const epTag = mediaType === "tv" && season != null && episode != null ? `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}` : "";
+          return resolveNexdrive(it.href, postUrl, mediaType, episode, it.quality);
+        return resolveTarget(it.href, postUrl, it.quality);
+      }));
+      const epTag = mediaType === "tv" && season != null && episode != null ? ` S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}` : "";
       const seen = /* @__PURE__ */ new Set();
       return results.flat().filter((r) => {
         if (!r || !r.url || seen.has(r.url))
           return false;
         seen.add(r.url);
         return true;
-      }).map((r) => {
-        const formatted = formatEclipsiaStream({
-          provider: "RogMovies",
-          quality: r.quality,
-          server: r.server,
-          size: r.size || "",
-          rawText: `${r.fileName || ""} ${r.ctx || ""}`,
-          epTag,
-          headerMode: "server"
-        });
-        return {
-          name: formatted.name,
-          title: formatted.title,
-          url: r.url,
-          quality: formatted.quality,
-          size: r.size || void 0,
-          provider: "rogmovies"
-        };
-      });
+      }).map((r) => ({
+        name: `RogMovies - ${r.server}`,
+        title: `${info.title}${epTag} [${r.quality}]${r.size ? ` (${r.size})` : ""}`,
+        url: r.url,
+        quality: r.quality,
+        size: r.size || void 0,
+        provider: "rogmovies"
+      }));
     } catch (e) {
       console.error("[RogMovies] Error:", e.message);
       return [];

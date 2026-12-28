@@ -1,12 +1,11 @@
 import cheerio from 'cheerio-without-node-native';
-import { formatEclipsiaStream } from '../utils/streamFormatter.js';
 
 const DOMAINS_URL = 'https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json';
 const FALLBACK_DOMAIN = 'https://rogmovies.hair';
 const TMDB_API_KEY = '439c478a771f35c05022f9feabcca01c';
 
 const HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
     'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
 };
 
@@ -22,6 +21,15 @@ function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
     }).finally(() => {
         if (timer) clearTimeout(timer);
     });
+}
+
+function decodeBase64(str) {
+    try {
+        if (typeof atob === 'function') return atob(str);
+        return Buffer.from(str, 'base64').toString('binary');
+    } catch (e) {
+        return '';
+    }
 }
 
 async function getDomain() {
@@ -57,35 +65,130 @@ async function getTmdbInfo(tmdbId, mediaType) {
 
 function detectQuality(text, fallback = '1080p') {
     if (!text) return fallback;
-    if (/2160p|4k/i.test(text)) return '2160p';
-    const m = text.match(/\b(1080|720|480|360)p?\b/i);
+    if (/2160p|4k|uhd/i.test(text)) return '2160p';
+    const m = text.match(/\b(1440|1080|720|480|360)p?\b/i);
     return m ? `${m[1]}p` : fallback;
 }
 
-async function extractFastdl(url, referer, qualityHint) {
+function pixelDrainApiUrl(href) {
     try {
-        const res = await fetchWithTimeout(url, { headers: { ...HEADERS, Referer: referer } }, 4500);
-        if (!res.ok) return [];
-        const html = await res.text();
-        const m = html.match(/var\s+reurl\s*=\s*["']([^"']+)["']/);
-        if (!m || !m[1]) return [];
-        let directUrl = m[1];
-        const linkIdx = directUrl.indexOf('link=');
-        if (linkIdx !== -1) {
-            const inner = directUrl.slice(linkIdx + 5);
-            if (inner.startsWith('http')) directUrl = inner;
+        const u = new URL(href);
+        const id = u.pathname.replace(/\/+$/, '').split('/').pop();
+        return id ? `${u.origin}/api/file/${id}` : href;
+    } catch (e) {
+        return href;
+    }
+}
+
+async function resolveGpdl(url) {
+    try {
+        const res = await fetchWithTimeout(url, { headers: HEADERS }, 4000);
+        const finalUrl = res.url || '';
+        const m = /[?&]link=([^&]+)/.exec(finalUrl);
+        if (m && m[1]) {
+            return m[1].includes('%') ? decodeURIComponent(m[1]) : m[1];
         }
-        return [{ server: 'G-Direct', quality: qualityHint || '1080p', url: directUrl, size: '' }];
+    } catch (e) {}
+    return null;
+}
+
+async function parseButtonServers(html, qualityHint) {
+    const $ = cheerio.load(html);
+    const size = $('i#size').text().trim();
+    const header = $('div.card-header').text().trim();
+    const quality = detectQuality(header, qualityHint || '1080p');
+
+    const candidates = [];
+    $('a.btn, a[href]').each((i, el) => {
+        const href = $(el).attr('href');
+        const text = $(el).text().trim();
+        if (!href || !href.startsWith('http')) return;
+        if (/telegram|t\.me|whatsapp|facebook|twitter/i.test(href)) return;
+        candidates.push({ href, text });
+    });
+
+    const pxlMatch = html.match(/var\s+pxl\s*=\s*["']([^"']+)["']/);
+    if (pxlMatch && pxlMatch[1] && pxlMatch[1].includes('pixeldrain')) {
+        candidates.push({ href: pxlMatch[1], text: 'PixelDrain' });
+    }
+
+    const out = [];
+    const gpdlTasks = [];
+
+    for (const { href, text } of candidates) {
+        const lowText = text.toLowerCase();
+        const lowHref = href.toLowerCase();
+
+        if (/fslv2|fsl v2|fsl2/.test(lowText) || lowHref.includes('.r2.cloudflarestorage.com')) {
+            out.push({ server: 'FSLv2', quality, url: href, size });
+        } else if (/pixel ?server|pixeldrain/.test(lowText) || lowHref.includes('pixeldrain')) {
+            out.push({ server: 'PixelDrain', quality, url: pixelDrainApiUrl(href), size });
+        } else if (/10gbps/.test(lowText) || lowHref.includes('gpdl')) {
+            gpdlTasks.push(
+                resolveGpdl(href).then(direct => {
+                    if (direct) out.push({ server: '10Gbps', quality, url: direct, size });
+                })
+            );
+        } else if (/fsl/.test(lowText) && !/\.r2\.dev$/i.test(new URL(href).hostname)) {
+            out.push({ server: 'FSL', quality, url: href, size });
+        } else if (lowText.includes('download file') || lowText.includes('s3 server') || lowHref.includes('workers.dev')) {
+            const srv = lowHref.includes('workers.dev') ? 'ZipDisk' : (lowText.includes('s3') ? 'S3' : 'VCloud');
+            out.push({ server: srv, quality, url: href, size });
+        }
+    }
+
+    if (gpdlTasks.length > 0) await Promise.all(gpdlTasks);
+    return out;
+}
+
+function extractVcloudTokenTarget(html) {
+    const dbl = html.match(/var\s+url\s*=\s*atob\s*\(\s*atob\s*\(\s*['"]([^'"]+)['"]/);
+    if (dbl && dbl[1]) {
+        const decoded = decodeBase64(decodeBase64(dbl[1])).trim();
+        if (/^https?:\/\//i.test(decoded)) return decoded;
+    }
+    const plain = html.match(/var\s+url\s*=\s*['"](http[^'"]+)['"]/);
+    return plain ? plain[1] : '';
+}
+
+async function extractVcloud(url, referer, qualityHint) {
+    try {
+        const cookieHeaders = { ...HEADERS, Cookie: 'xla=s4t' };
+        const res1 = await fetchWithTimeout(url, { headers: { ...cookieHeaders, Referer: referer } }, 4500);
+        if (res1.status === 403 || !res1.ok) return [];
+        const html1 = await res1.text();
+        if (html1.includes('Just a moment...')) return [];
+
+        let target = extractVcloudTokenTarget(html1);
+        if (!target) {
+            const $1 = cheerio.load(html1);
+            const hopHref = $1('div.main h4 a[href]').attr('href') || $1('#download').attr('href');
+            if (hopHref) {
+                const absHop = hopHref.startsWith('http') ? hopHref : new URL(hopHref, res1.url || url).href;
+                const resHop = await fetchWithTimeout(absHop, { headers: { ...cookieHeaders, Referer: res1.url || url } }, 4500);
+                if (resHop.ok) {
+                    const htmlHop = await resHop.text();
+                    target = extractVcloudTokenTarget(htmlHop);
+                }
+            }
+        }
+
+        if (!target || !/^https?:\/\//i.test(target)) return [];
+        const origin = new URL(target).origin;
+        const res2 = await fetchWithTimeout(target, { headers: { ...cookieHeaders, Referer: origin + '/' } }, 4500);
+        if (!res2.ok) return [];
+        const html2 = await res2.text();
+        return await parseButtonServers(html2, qualityHint);
     } catch (e) {
         return [];
     }
 }
 
-async function extractHubCloudOrVcloud(url, referer, qualityHint) {
+async function extractHubCloud(url, referer, qualityHint) {
     try {
         let currentUrl = url.replace('hubcloud.ink', 'hubcloud.dad');
         const res = await fetchWithTimeout(currentUrl, { headers: { ...HEADERS, Referer: referer } }, 4500);
-        if (res.status === 403) return [];
+        if (res.status === 403 || !res.ok) return [];
         let html = await res.text();
         if (html.includes('Just a moment...')) return [];
 
@@ -96,41 +199,91 @@ async function extractHubCloudOrVcloud(url, referer, qualityHint) {
                 const m = html.match(/var url = '([^']*)'/);
                 if (m) nextHref = m[1];
             }
+            if (!nextHref) {
+                nextHref = $first('a[href*="hubcloud.php"]').attr('href');
+            }
             if (nextHref) {
-                if (!nextHref.startsWith('http')) {
-                    const u = new URL(currentUrl);
-                    nextHref = `${u.protocol}//${u.hostname}/${nextHref.replace(/^\//, '')}`;
-                }
-                const res2 = await fetchWithTimeout(nextHref, { headers: { ...HEADERS, Referer: currentUrl } }, 4500);
-                if (res2.status === 403) return [];
+                const absNext = nextHref.startsWith('http') ? nextHref : new URL(nextHref, res.url || currentUrl).href;
+                const res2 = await fetchWithTimeout(absNext, { headers: { ...HEADERS, Referer: currentUrl } }, 4500);
+                if (res2.status === 403 || !res2.ok) return [];
                 html = await res2.text();
             }
         }
-
-        const $ = cheerio.load(html);
-        const size = $('i#size').text().trim();
-        const header = $('div.card-header').text().trim();
-        const qMatch = header.match(/(\d{3,4})[pP]/);
-        const quality = qMatch ? `${qMatch[1]}p` : (qualityHint || '1080p');
-
-        const out = [];
-        $('a.btn').each((i, el) => {
-            const href = $(el).attr('href');
-            const text = $(el).text().toLowerCase();
-            if (!href || !href.startsWith('http')) return;
-            if (text.includes('download file') || text.includes('fsl') || text.includes('s3') || text.includes('mega') || href.includes('r2.dev') || href.includes('workers.dev') || href.includes('r2.cloudflarestorage')) {
-                let server = 'VCloud';
-                if (href.includes('r2.dev') || href.includes('r2.cloudflarestorage')) server = 'Direct R2';
-                else if (href.includes('workers.dev')) server = 'ZipDisk';
-                else if (text.includes('fsl')) server = 'FSL';
-                else if (text.includes('s3')) server = 'S3';
-                out.push({ server, quality, url: href, size, fileName: header });
-            }
-        });
-        return out;
+        return await parseButtonServers(html, qualityHint);
     } catch (e) {
         return [];
     }
+}
+
+async function extractVegadrive(url, referer, qualityHint) {
+    try {
+        const token = url.split('?')[0].split('#')[0].split(/\/(?:s|d)\//).pop().split('/')[0];
+        if (!token || token === url) return [];
+
+        const jar = {};
+        const call = async (target, ref, accept) => {
+            const h = { ...HEADERS, Referer: ref };
+            if (accept) h.Accept = accept;
+            const cookie = Object.keys(jar).map(k => `${k}=${jar[k]}`).join('; ');
+            if (cookie) h.Cookie = cookie;
+            const res = await fetchWithTimeout(target, { headers: h }, 4000);
+            const rawCookie = res.headers.get('set-cookie') || '';
+            const re = /(?:^|,\s*)([^=;,\s]+)=([^;,]*)/g;
+            let m;
+            while ((m = re.exec(rawCookie)) !== null) jar[m[1]] = m[2];
+            const text = await res.text();
+            let data = null;
+            try { data = JSON.parse(text); } catch (e) {}
+            return { status: res.status, text, data, url: res.url || target };
+        };
+
+        const page = await call(url, referer);
+        if (page.status === 403) return [];
+        const base = new URL(page.url).origin;
+        const gateRef = `${base}/d/${token}/skydrop`;
+        const gate = await call(gateRef, `${base}/s/${token}`);
+        if (gate.status !== 200) return [];
+
+        const prepMatch = gate.text.match(/["']([^"']*__vega_bridge(?:\\?\/)prepare(?:\\?\/)[^"']+)["']/);
+        if (!prepMatch) return [];
+        const prepUrl = new URL(prepMatch[1].replace(/\\\//g, '/'), base).href;
+
+        for (let i = 0; i < 3; i++) {
+            const prep = await call(prepUrl, gateRef, 'application/json');
+            if (prep.status < 200 || prep.status > 299) return [];
+            if (prep.data && prep.data.ready === true) break;
+            await new Promise(r => setTimeout(r, Math.min(prep.data?.retry_after_ms || 500, 600)));
+        }
+
+        for (let i = 0; i < 3; i++) {
+            const dl = await call(`${base}/download-link/${token}/skydrop`, gateRef, 'application/json');
+            const link = dl.data?.download_url || '';
+            if (dl.status === 200 && /^https?:\/\//i.test(link)) {
+                return [{ server: 'V-Drive', quality: qualityHint || '1080p', url: link, size: '' }];
+            }
+            if (dl.status !== 202) break;
+            await new Promise(r => setTimeout(r, Math.min(dl.data?.retry_after_ms || 500, 600)));
+        }
+        return [];
+    } catch (e) {
+        return [];
+    }
+}
+
+async function resolveTarget(href, referer, qualityHint) {
+    const low = href.toLowerCase();
+    if (low.includes('vcloud')) return extractVcloud(href, referer, qualityHint);
+    if (low.includes('hubcloud')) return extractHubCloud(href, referer, qualityHint);
+    if (low.includes('vegadrive')) return extractVegadrive(href, referer, qualityHint);
+    if (low.includes('pixeldrain')) return [{ server: 'PixelDrain', quality: qualityHint || '1080p', url: pixelDrainApiUrl(href), size: '' }];
+    if (low.includes('gpdl')) {
+        const direct = await resolveGpdl(href);
+        return direct ? [{ server: '10Gbps', quality: qualityHint || '1080p', url: direct, size: '' }] : [];
+    }
+    if (low.includes('gdflix') || low.includes('gdlink')) {
+        return [{ server: 'GDFlix', quality: qualityHint || '1080p', url: href, size: '' }];
+    }
+    return [];
 }
 
 async function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
@@ -140,6 +293,7 @@ async function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
         const html = await res.text();
         const $ = cheerio.load(html);
 
+        const hostRe = /vcloud|hubcloud|vegadrive|pixeldrain|gpdl|gdflix|gdlink/i;
         let targets = [];
         if (mediaType === 'tv' && episode != null) {
             const epNum = Number(episode);
@@ -151,9 +305,7 @@ async function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
                     while (next.length && !/^h[1-6]$/i.test(next.get(0).tagName)) {
                         next.find('a[href]').each((j, a) => {
                             const href = $(a).attr('href');
-                            if (href && /fastdl|vcloud|hubcloud|gdflix|gdlink/i.test(href)) {
-                                targets.push(href);
-                            }
+                            if (href && hostRe.test(href)) targets.push(href);
                         });
                         next = next.next();
                     }
@@ -165,15 +317,11 @@ async function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
             targets = $('a[href]')
                 .map((i, el) => $(el).attr('href'))
                 .get()
-                .filter(h => h && /fastdl|vcloud|hubcloud|gdflix|gdlink/i.test(h));
+                .filter(h => h && hostRe.test(h));
         }
 
-        const uniqueTargets = [...new Set(targets)].slice(0, 4);
-        const extracted = await Promise.all(uniqueTargets.map(t => {
-            if (/fastdl/i.test(t)) return extractFastdl(t, url, qualityHint);
-            if (/gdflix|gdlink/i.test(t)) return Promise.resolve([{ server: 'GDFlix', quality: qualityHint || '1080p', url: t, size: '' }]);
-            return extractHubCloudOrVcloud(t, url, qualityHint);
-        }));
+        const uniqueTargets = [...new Set(targets)].slice(0, 5);
+        const extracted = await Promise.all(uniqueTargets.map(t => resolveTarget(t, url, qualityHint)));
         return extracted.flat();
     } catch (e) {
         return [];
@@ -229,7 +377,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
         const linkItems = [];
         $('a[href]').each((i, el) => {
             const href = $(el).attr('href');
-            if (!href || !/nexdrive|fastdl|vcloud|hubcloud|gdflix|gdlink/i.test(href)) return;
+            if (!href || !/nexdrive|vcloud|hubcloud|vegadrive|pixeldrain|gpdl|gdflix|gdlink/i.test(href)) return;
             const text = $(el).text().trim();
             if (/batch|zip/i.test(text)) return;
             const ctx = $(el).closest('p, div, h3, h4, h5').prev('h3, h4, h5, p').text() + ' ' + $(el).closest('p, div').text() + ' ' + text;
@@ -251,17 +399,13 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
             return true;
         }).slice(0, 6);
 
-        const results = await Promise.all(uniqueItems.map(async (it) => {
-            let items;
-            if (/nexdrive/i.test(it.href)) items = await resolveNexdrive(it.href, postUrl, mediaType, episode, it.quality);
-            else if (/fastdl/i.test(it.href)) items = await extractFastdl(it.href, postUrl, it.quality);
-            else if (/gdflix|gdlink/i.test(it.href)) items = [{ server: 'GDFlix', quality: it.quality, url: it.href, size: '' }];
-            else items = await extractHubCloudOrVcloud(it.href, postUrl, it.quality);
-            return (items || []).map(r => ({ ...r, ctx: it.ctx }));
+        const results = await Promise.all(uniqueItems.map(it => {
+            if (/nexdrive/i.test(it.href)) return resolveNexdrive(it.href, postUrl, mediaType, episode, it.quality);
+            return resolveTarget(it.href, postUrl, it.quality);
         }));
 
         const epTag = mediaType === 'tv' && season != null && episode != null
-            ? `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
+            ? ` S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
             : '';
 
         const seen = new Set();
@@ -269,25 +413,14 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
             if (!r || !r.url || seen.has(r.url)) return false;
             seen.add(r.url);
             return true;
-        }).map(r => {
-            const formatted = formatEclipsiaStream({
-                provider: 'RogMovies',
-                quality: r.quality,
-                server: r.server,
-                size: r.size || '',
-                rawText: `${r.fileName || ''} ${r.ctx || ''}`,
-                epTag,
-                headerMode: 'server'
-            });
-            return {
-                name: formatted.name,
-                title: formatted.title,
-                url: r.url,
-                quality: formatted.quality,
-                size: r.size || undefined,
-                provider: 'rogmovies'
-            };
-        });
+        }).map(r => ({
+            name: `RogMovies - ${r.server}`,
+            title: `${info.title}${epTag} [${r.quality}]${r.size ? ` (${r.size})` : ''}`,
+            url: r.url,
+            quality: r.quality,
+            size: r.size || undefined,
+            provider: 'rogmovies'
+        }));
     } catch (e) {
         console.error('[RogMovies] Error:', e.message);
         return [];
