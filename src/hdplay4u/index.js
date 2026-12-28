@@ -214,6 +214,11 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
             ? `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
             : '';
 
+        const appendM3u8Hint = (rawUrl) => {
+            if (!rawUrl || /\.m3u8(\?|$)/i.test(rawUrl)) return rawUrl;
+            return rawUrl + (rawUrl.includes('?') ? '&' : '?') + 'ext=.m3u8';
+        };
+
         const list = Array.isArray(play.streams) ? play.streams : [];
         for (const s of list) {
             const url = s && s.m3u8_url;
@@ -240,7 +245,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
             out.push({
                 name: formatted.name,
                 title: formatted.title,
-                url,
+                url: appendM3u8Hint(url),
                 quality: quals,
                 type: 'm3u8',
                 headers: HEADERS,
@@ -259,7 +264,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
             out.push({
                 name: formatted.name,
                 title: formatted.title,
-                url: play.item.video_url,
+                url: appendM3u8Hint(play.item.video_url),
                 quality: 'Auto',
                 type: 'm3u8',
                 headers: HEADERS,

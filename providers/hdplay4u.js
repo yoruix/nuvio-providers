@@ -1,6 +1,6 @@
 /**
  * hdplay4u - Built from src/hdplay4u/
- * Generated: 2026-12-28T04:48:34.345Z
+ * Generated: 2026-12-28T05:27:30.653Z
  */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -500,6 +500,11 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
       const out = [];
       const seen = /* @__PURE__ */ new Set();
       const epTag = mediaType === "tv" && season != null && episode != null ? `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}` : "";
+      const appendM3u8Hint = (rawUrl) => {
+        if (!rawUrl || /\.m3u8(\?|$)/i.test(rawUrl))
+          return rawUrl;
+        return rawUrl + (rawUrl.includes("?") ? "&" : "?") + "ext=.m3u8";
+      };
       const list = Array.isArray(play.streams) ? play.streams : [];
       for (const s of list) {
         const url = s && s.m3u8_url;
@@ -521,7 +526,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
         out.push({
           name: formatted.name,
           title: formatted.title,
-          url,
+          url: appendM3u8Hint(url),
           quality: quals,
           type: "m3u8",
           headers: HEADERS,
@@ -539,7 +544,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
         out.push({
           name: formatted.name,
           title: formatted.title,
-          url: play.item.video_url,
+          url: appendM3u8Hint(play.item.video_url),
           quality: "Auto",
           type: "m3u8",
           headers: HEADERS,
