@@ -1,6 +1,6 @@
 /**
  * hdplay4u - Built from src/hdplay4u/
- * Generated: 2026-12-28T04:00:45.912Z
+ * Generated: 2026-12-28T04:27:44.689Z
  */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -74,7 +74,7 @@ function getTmdbInfo(tmdbId, mediaType) {
     const data = yield res.json();
     return {
       title: mediaType === "tv" ? data.name || data.original_name : data.title || data.original_title,
-      year: (mediaType === "tv" ? data.first_air_date : data.release_date || "").slice(0, 4),
+      year: ((mediaType === "tv" ? data.first_air_date : data.release_date) || "").slice(0, 4),
       imdbId: ((_a = data.external_ids) == null ? void 0 : _a.imdb_id) || null
     };
   });

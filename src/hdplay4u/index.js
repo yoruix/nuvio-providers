@@ -29,7 +29,7 @@ async function getTmdbInfo(tmdbId, mediaType) {
     const data = await res.json();
     return {
         title: mediaType === 'tv' ? (data.name || data.original_name) : (data.title || data.original_title),
-        year: (mediaType === 'tv' ? data.first_air_date : data.release_date || '').slice(0, 4),
+        year: ((mediaType === 'tv' ? data.first_air_date : data.release_date) || '').slice(0, 4),
         imdbId: data.external_ids?.imdb_id || null
     };
 }

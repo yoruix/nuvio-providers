@@ -1,6 +1,6 @@
 /**
  * rogmovies - Built from src/rogmovies/
- * Generated: 2026-12-28T04:00:45.903Z
+ * Generated: 2026-12-28T04:27:44.676Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -115,7 +115,7 @@ function getTmdbInfo(tmdbId, mediaType) {
     const data = yield res.json();
     return {
       title: mediaType === "tv" ? data.name || data.original_name : data.title || data.original_title,
-      year: (mediaType === "tv" ? data.first_air_date : data.release_date || "").slice(0, 4),
+      year: ((mediaType === "tv" ? data.first_air_date : data.release_date) || "").slice(0, 4),
       imdbId: ((_a = data.external_ids) == null ? void 0 : _a.imdb_id) || null
     };
   });
@@ -219,7 +219,7 @@ function extractVegaPlay(info, mediaType, season, episode, referer) {
           url,
           size: "",
           label,
-          headers: { "User-Agent": HEADERS["User-Agent"], Referer: `${VEGAPLAY_BASE}/`, Origin: VEGAPLAY_BASE }
+          headers: { "User-Agent": HEADERS["User-Agent"] }
         });
       }
       if (out.length === 0 && play.item && play.item.video_url) {
@@ -228,7 +228,7 @@ function extractVegaPlay(info, mediaType, season, episode, referer) {
           quality: "Auto",
           url: play.item.video_url,
           size: "",
-          headers: { "User-Agent": HEADERS["User-Agent"], Referer: `${VEGAPLAY_BASE}/`, Origin: VEGAPLAY_BASE }
+          headers: { "User-Agent": HEADERS["User-Agent"] }
         });
       }
       return out;
