@@ -1,6 +1,6 @@
 /**
  * moviesdrive - Built from src/moviesdrive/
- * Generated: 2026-06-01T21:56:44.531Z
+ * Generated: 2026-12-28T02:56:53.878Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -203,7 +203,15 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
         console.log("[MoviesDrive] No hits found");
         return [];
       }
-      const match = searchData.hits.map((h) => h.document).find((d) => d.imdb_id === imdbId);
+      const matches = searchData.hits.map((h) => h.document).filter((d) => d.imdb_id === imdbId);
+      let match = null;
+      if (mediaType === "tv" && seasonNum != null) {
+        const sRegex = new RegExp(`(?:Season\\s*0?${seasonNum}\\b|\\bS0?${seasonNum}\\b)`, "i");
+        match = matches.find((d) => sRegex.test(d.post_title || "") || sRegex.test(d.permalink || ""));
+      }
+      if (!match) {
+        match = matches[0];
+      }
       if (!match) {
         console.log("[MoviesDrive] No exact IMDB match found");
         return [];

@@ -1,5 +1,5 @@
 {
-  "name": "Yoru's Repo",
+  "name": "Arnav's Repo",
   "version": "1.0.0",
   "scrapers": [
     {
@@ -7,7 +7,7 @@
       "name": "4KHDHub",
       "description": "4KHDHub direct links",
       "version": "1.0.2",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -27,7 +27,7 @@
       "name": "AnimePahe",
       "description": "AnimePahe (Sub/Dub)",
       "version": "1.0.1",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -48,7 +48,7 @@
       "name": "UHDMovies",
       "description": "UHD Movies streaming with multiple resolution",
       "version": "1.2.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -68,7 +68,7 @@
       "name": "MoviesMod",
       "description": "Movie and TV show streams from MoviesMod with multiple quality options",
       "version": "1.0.1",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -88,7 +88,7 @@
       "name": "DahmerMovies",
       "description": "Dahmer Movies streaming service. Can be slow at times to fetch and stream. Only use if needed.",
       "version": "1.0.2",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -109,7 +109,7 @@
       "name": "NetMirror",
       "description": "Streaming links from netmirror. Automatically disabled on iOS due to compatibility issues.",
       "version": "1.0.3",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -131,7 +131,7 @@
       "name": "StreamFlix",
       "description": "Direct links via StreamFlix API",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -152,7 +152,7 @@
       "name": "MovieBox",
       "description": "MovieBox streaming with multiple language support (DASH + MP4)",
       "version": "1.1.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -176,7 +176,7 @@
       "name": "Vixsrc",
       "description": "Vixsrc M3U8 streaming with auto quality selection",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -193,13 +193,13 @@
       "name": "DVDPlay",
       "description": "DVDPlay direct download links with HubCloud extraction",
       "version": "1.0.2",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
       ],
       "filename": "providers/dvdplay.js",
-      "enabled": true,
+      "enabled": false,
       "formats": [
         "mkv"
       ],
@@ -215,7 +215,7 @@
       "name": "YFlix",
       "description": "YFlix streaming",
       "version": "1.1.2",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -237,7 +237,7 @@
       "name": "VIDEASY",
       "description": "VideoEasy streaming with multiple server support and languages",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -266,12 +266,12 @@
       "name": "MalluMV",
       "description": "MalluMV direct links with support for Tamil, Telugu, Hindi, Malayalam, and Kannada movies",
       "version": "1.0.1",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie"
       ],
       "filename": "providers/mallumv.js",
-      "enabled": true,
+      "enabled": false,
       "formats": [
         "mkv",
         "mp4"
@@ -290,7 +290,7 @@
       "name": "Vidlink",
       "description": "Vidlink streaming with encrypted TMDB ID support for movies and TV shows",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -311,13 +311,13 @@
       "name": "Vidnest",
       "description": "Vidnest streaming with encrypted AES-GCM sources",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
       ],
       "filename": "providers/vidnest.js",
-      "enabled": true,
+      "enabled": false,
       "formats": [
         "mp4",
         "m3u8"
@@ -332,13 +332,13 @@
       "name": "VidnestAnime",
       "description": "Vidnest anime streaming with TMDB→AniList mapping and 5 servers (hindi, satoru, miko, pahe, anya)",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
       ],
       "filename": "providers/vidnest-anime.js",
-      "enabled": true,
+      "enabled": false,
       "formats": [
         "m3u8"
       ],
@@ -356,12 +356,12 @@
       "name": "Cinevibe",
       "description": "Cinevibe (Movies)",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie"
       ],
       "filename": "providers/cinevibe.js",
-      "enabled": true,
+      "enabled": false,
       "formats": [
         "mp4",
         "m3u8"
@@ -376,7 +376,7 @@
       "name": "CinemaCity",
       "description": "CinemaCity (Multi-Language)",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -402,7 +402,7 @@
       "name": "Castle",
       "description": "Multi Lang provider",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -428,7 +428,7 @@
       "name": "ShowBox",
       "description": "ShowBox streaming with multiple quality options and versions",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -440,7 +440,7 @@
         "mp4",
         "mkv"
       ],
-      "logo": "https://raw.githubusercontent.com/tapframe/nuvio-providers/main/Assets/Logo-2.png",
+      "logo": "https://raw.githubusercontent.com/Arnav-repo/nuvio-providers/main/Assets/Logo-2.png",
       "contentLanguage": [
         "en"
       ]
@@ -450,7 +450,7 @@
       "name": "HDHub4u",
       "description": "Direct links from HDHub4u with high-speed download support",
       "version": "1.1.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -472,7 +472,7 @@
       "name": "AllMovieLand",
       "description": "AllMovieLand streaming provider with multi-language support",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -495,13 +495,13 @@
       "name": "DooFlix",
       "description": "Fast streaming provider with direct TMDB integration",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
       ],
       "filename": "providers/dooflix.js",
-      "enabled": true,
+      "enabled": false,
       "formats": [
         "m3u8"
       ],
@@ -516,7 +516,7 @@
       "name": "MovieBlast",
       "description": "Direct links via MovieBlast API with multi-language support",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -539,7 +539,7 @@
       "name": "MyCima",
       "description": "Arabic streaming provider with movies, series and anime",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -560,7 +560,7 @@
       "name": "MoviesDrive",
       "description": "MoviesDrive streaming with HubCloud and Google Drive extraction",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -582,7 +582,7 @@
       "name": "HiAnime",
       "description": "HiAnime multi-server anime streaming with real-time mapping and subtitles",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -603,7 +603,7 @@
       "name": "Kurage",
       "description": "Kurage.live anime streaming with tRPC API and multi-server proxy support",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -623,7 +623,7 @@
       "name": "AniZone",
       "description": "AniZone high-quality anime streaming with multi-audio and soft subtitles",
       "version": "1.0.0",
-      "author": "Nuvio Team",
+      "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
@@ -640,4 +640,3 @@
     }
   ]
 }
-

@@ -40,10 +40,19 @@ async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
             return [];
         }
 
-        const match = searchData.hits
+        const matches = searchData.hits
             .map(h => h.document)
-            .find(d => d.imdb_id === imdbId);
-            
+            .filter(d => d.imdb_id === imdbId);
+
+        let match = null;
+        if (mediaType === 'tv' && seasonNum != null) {
+            const sRegex = new RegExp(`(?:Season\\s*0?${seasonNum}\\b|\\bS0?${seasonNum}\\b)`, 'i');
+            match = matches.find(d => sRegex.test(d.post_title || '') || sRegex.test(d.permalink || ''));
+        }
+        if (!match) {
+            match = matches[0];
+        }
+
         if (!match) {
             console.log("[MoviesDrive] No exact IMDB match found");
             return [];

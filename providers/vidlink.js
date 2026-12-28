@@ -266,6 +266,10 @@ function createStreamTitle(mediaInfo) {
 }
 function processVidlinkResponse(data, mediaInfo) {
   const streams = [];
+  if (!data || typeof data !== "object") {
+    console.log(`[Vidlink] Empty or null response data`);
+    return streams;
+  }
   try {
     console.log(`[Vidlink] Processing response data`);
     const streamTitle = createStreamTitle(mediaInfo);

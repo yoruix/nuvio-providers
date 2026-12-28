@@ -179,7 +179,7 @@ function getEpisodesFromWebSocket(movieKey, totalSeasons = 1) {
     const overallTimeout = setTimeout(() => {
       try { ws.close(); } catch {}
       reject(new Error('WebSocket timeout'));
-    }, 30000);
+    }, 8000);
 
     function sendSeasonRequest(season) {
       const payload = {
