@@ -272,12 +272,14 @@ function extractFebBoxShare(showboxId, mediaType, seasonNum, episodeNum, uiToken
             const hdr = /\b(dv|dolby\s*vision|dovi)\b/i.test(rawText) ? "DV" : /\bhdr\b/i.test(rawText) ? "HDR" : "";
             const line1 = [normalizedQuality, ...langs, "FebBox"].filter(Boolean).join(" • ");
             const line2 = [hdr, vCodec].filter(Boolean).join(" • ");
+            const language = langs.length > 0 ? langs.join(", ") : "";
             streams.push({
               name: ["ShowBox", normalizedQuality, cleanSize || "FebBox"].filter(Boolean).join(" • "),
               title: [line1, line2].filter(Boolean).join("\n"),
               url: streamUrl,
               quality: normalizedQuality,
-              size: sizeVal || "Unknown",
+              size: cleanSize || undefined,
+              language: language || undefined,
               headers: videoHeaders,
               provider: "showbox"
             });

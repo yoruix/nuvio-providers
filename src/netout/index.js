@@ -149,6 +149,7 @@ async function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDoma
                     title: formatted.title,
                     url: finalUrl,
                     quality: bestQ,
+                    language: formatted.language || undefined,
                     headers: STREAM_HEADERS,
                     provider: 'netout'
                 }];
@@ -175,6 +176,7 @@ async function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDoma
                     title: formatted.title,
                     url: v.url,
                     quality: v.quality,
+                    language: formatted.language || undefined,
                     headers: STREAM_HEADERS,
                     provider: 'netout'
                 };

@@ -435,12 +435,14 @@ function format4kHdHubStream(link, sourceResult, isSeries, season, episode) {
   const line2 = [rip, remux, server, bitrate].filter(Boolean).join(" • ");
   const line3 = [bitDepth, ...hdr, vCodec, aCodec].filter(Boolean).join(" • ");
 
+  const language = langs.length > 0 ? langs.join(", ") : (/\bdual[\s-]?audio\b/i.test(rawText) ? "Dual Audio" : "");
   return {
     name: ["4kHdHub", height, sizeStr || server].filter(Boolean).join(" • "),
     title: [line1, line2, line3].filter(Boolean).join("\n"),
     url: link.url,
     quality: height,
     size: sizeStr || void 0,
+    language: language || void 0,
     behaviorHints: {
       bingeGroup: `4khdhub-${link.source}`
     }

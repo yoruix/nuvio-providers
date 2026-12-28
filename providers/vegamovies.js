@@ -1,6 +1,6 @@
 /**
  * vegamovies - Built from src/vegamovies/
- * Generated: 2026-12-28T05:33:54.272Z
+ * Generated: 2026-12-28T07:38:36.134Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -519,6 +519,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
           url: r.url,
           quality: formatted.quality,
           size: r.size || void 0,
+          language: formatted.language || void 0,
           provider: "vegamovies"
         };
       });

@@ -429,6 +429,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
                 url: r.url,
                 quality: formatted.quality,
                 size: r.size || undefined,
+                language: formatted.language || undefined,
                 provider: 'rogmovies'
             };
         });

@@ -1,6 +1,6 @@
 /**
  * hdhub4u - Built from src/hdhub4u/
- * Generated: 2026-12-28T05:33:54.237Z
+ * Generated: 2026-12-28T07:38:36.018Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -882,10 +882,12 @@ function formatEclipsiaStream(opts) {
     line2Parts.filter(Boolean).join(" \u2022 "),
     line3Parts.filter(Boolean).join(" \u2022 ")
   ].filter(Boolean);
+  const language = languages.length > 0 ? languages.join(", ") : meta.audioType || "";
   return {
     name,
     title: lines.join("\n"),
-    quality
+    quality,
+    language
   };
 }
 
@@ -1095,7 +1097,8 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
           title: formatted.title,
           url: link.url,
           quality: formatted.quality === "2160p" ? "4K" : formatted.quality,
-          size: sizeStr,
+          size: sizeStr !== "Unknown" ? sizeStr : void 0,
+          language: formatted.language || void 0,
           headers: link.headers || void 0,
           provider: "hdhub4u"
         };

@@ -1,12 +1,12 @@
 {
   "name": "Arnav's Repo",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "scrapers": [
     {
       "id": "hdplay4u",
       "name": "HDPlay4u",
       "description": "HDPlay4u multi-audio HLS streams (Hindi, English, Tamil, Telugu)",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -29,7 +29,7 @@
       "id": "netout",
       "name": "NetOut",
       "description": "NetOut multi-server HLS streams",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -50,7 +50,7 @@
       "id": "4khdhub",
       "name": "4KHDHub",
       "description": "4KHDHub direct links",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -70,7 +70,7 @@
       "id": "hdhub4u",
       "name": "HDHub4u",
       "description": "Direct links from HDHub4u with high-speed download support",
-      "version": "1.1.3",
+      "version": "1.1.4",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -92,7 +92,7 @@
       "id": "hicine",
       "name": "HiCine",
       "description": "Fast direct R2 & FSL streams for movies and series",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -114,7 +114,7 @@
       "id": "moviesdrive",
       "name": "MoviesDrive",
       "description": "MoviesDrive streaming with HubCloud and Google Drive extraction",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -136,7 +136,7 @@
       "id": "vegamovies",
       "name": "VegaMovies",
       "description": "VegaMovies dual-audio movies and web series",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -158,7 +158,7 @@
       "id": "rogmovies",
       "name": "RogMovies",
       "description": "RogMovies Bollywood and Indian movies & series",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -180,7 +180,7 @@
       "id": "streamflix",
       "name": "StreamFlix",
       "description": "Direct links via StreamFlix API",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -201,7 +201,7 @@
       "id": "castle",
       "name": "Castle",
       "description": "Multi Lang provider",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -227,7 +227,7 @@
       "id": "showbox",
       "name": "ShowBox",
       "description": "ShowBox streaming with multiple quality options and versions",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Arnav",
       "supportedTypes": [
         "movie",

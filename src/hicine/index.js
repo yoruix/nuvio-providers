@@ -144,6 +144,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
                                     url,
                                     quality: formatted.quality,
                                     size: sizeStr || undefined,
+                                    language: formatted.language || undefined,
                                     provider: 'hicine'
                                 };
                             }));

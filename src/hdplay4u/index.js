@@ -251,6 +251,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
                 title: formatted.title,
                 url: appendM3u8Hint(url),
                 quality: quals,
+                language: formatted.language || undefined,
                 type: 'm3u8',
                 headers: HEADERS,
                 provider: 'hdplay4u'
@@ -270,6 +271,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
                 title: formatted.title,
                 url: appendM3u8Hint(play.item.video_url),
                 quality: 'Auto',
+                language: formatted.language || undefined,
                 type: 'm3u8',
                 headers: HEADERS,
                 provider: 'hdplay4u'

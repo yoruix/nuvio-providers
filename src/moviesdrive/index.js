@@ -91,6 +91,7 @@ async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
                         name: formatted.name,
                         title: formatted.title,
                         quality: formatted.quality,
+                        language: formatted.language || undefined,
                         provider: "moviesdrive"
                     };
                 });
@@ -133,6 +134,7 @@ async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
                             name: formatted.name,
                             title: formatted.title,
                             quality: formatted.quality,
+                            language: formatted.language || undefined,
                             provider: "moviesdrive"
                         };
                     });

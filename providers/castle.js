@@ -426,7 +426,8 @@ function processVideoResponse(videoData, mediaInfo, seasonNum, episodeNum, resol
         title: line1,
         url: video.url || videoUrl,
         quality: videoQuality,
-        size: sizeStr,
+        size: cleanSize || undefined,
+        language: cleanLang || undefined,
         headers: PLAYBACK_HEADERS,
         provider: "castle",
         subtitles
@@ -442,7 +443,8 @@ function processVideoResponse(videoData, mediaInfo, seasonNum, episodeNum, resol
       title: line1,
       url: videoUrl,
       quality,
-      size: sizeStr,
+      size: cleanSize || undefined,
+      language: cleanLang || undefined,
       headers: PLAYBACK_HEADERS,
       provider: "castle",
       subtitles

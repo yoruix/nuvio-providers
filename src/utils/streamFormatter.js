@@ -229,9 +229,14 @@ export function formatEclipsiaStream(opts) {
         line3Parts.filter(Boolean).join(' • ')
     ].filter(Boolean);
 
+    const language = languages.length > 0
+        ? languages.join(', ')
+        : (meta.audioType || '');
+
     return {
         name,
         title: lines.join('\n'),
-        quality
+        quality,
+        language
     };
 }

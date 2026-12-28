@@ -1,6 +1,6 @@
 /**
  * hdplay4u - Built from src/hdplay4u/
- * Generated: 2026-12-28T05:33:54.310Z
+ * Generated: 2026-12-28T07:38:36.197Z
  */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -282,10 +282,12 @@ function formatEclipsiaStream(opts) {
     line2Parts.filter(Boolean).join(" \u2022 "),
     line3Parts.filter(Boolean).join(" \u2022 ")
   ].filter(Boolean);
+  const language = languages.length > 0 ? languages.join(", ") : meta.audioType || "";
   return {
     name,
     title: lines.join("\n"),
-    quality
+    quality,
+    language
   };
 }
 
@@ -535,6 +537,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
           title: formatted.title,
           url: appendM3u8Hint(url),
           quality: quals,
+          language: formatted.language || void 0,
           type: "m3u8",
           headers: HEADERS,
           provider: "hdplay4u"
@@ -553,6 +556,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
           title: formatted.title,
           url: appendM3u8Hint(play.item.video_url),
           quality: "Auto",
+          language: formatted.language || void 0,
           type: "m3u8",
           headers: HEADERS,
           provider: "hdplay4u"

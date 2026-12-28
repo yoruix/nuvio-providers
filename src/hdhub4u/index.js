@@ -220,7 +220,8 @@ async function getStreams(tmdbId, mediaType = "movie", season = null, episode = 
         title: formatted.title,
         url: link.url,
         quality: formatted.quality === "2160p" ? "4K" : formatted.quality,
-        size: sizeStr,
+        size: sizeStr !== "Unknown" ? sizeStr : undefined,
+        language: formatted.language || undefined,
         headers: link.headers || undefined,
         provider: "hdhub4u"
       };

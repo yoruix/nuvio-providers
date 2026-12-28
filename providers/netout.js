@@ -1,6 +1,6 @@
 /**
  * netout - Built from src/netout/
- * Generated: 2026-12-28T05:54:57.154Z
+ * Generated: 2026-12-28T07:38:36.210Z
  */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -282,10 +282,12 @@ function formatEclipsiaStream(opts) {
     line2Parts.filter(Boolean).join(" \u2022 "),
     line3Parts.filter(Boolean).join(" \u2022 ")
   ].filter(Boolean);
+  const language = languages.length > 0 ? languages.join(", ") : meta.audioType || "";
   return {
     name,
     title: lines.join("\n"),
-    quality
+    quality,
+    language
   };
 }
 
@@ -442,6 +444,7 @@ function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDomain, ti
             title: formatted.title,
             url: finalUrl,
             quality: bestQ,
+            language: formatted.language || void 0,
             headers: STREAM_HEADERS,
             provider: "netout"
           }];
@@ -467,6 +470,7 @@ function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDomain, ti
             title: formatted.title,
             url: v.url,
             quality: v.quality,
+            language: formatted.language || void 0,
             headers: STREAM_HEADERS,
             provider: "netout"
           };

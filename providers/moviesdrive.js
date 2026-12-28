@@ -1,6 +1,6 @@
 /**
  * moviesdrive - Built from src/moviesdrive/
- * Generated: 2026-12-28T05:33:54.283Z
+ * Generated: 2026-12-28T07:38:36.152Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -419,10 +419,12 @@ function formatEclipsiaStream(opts) {
     line2Parts.filter(Boolean).join(" \u2022 "),
     line3Parts.filter(Boolean).join(" \u2022 ")
   ].filter(Boolean);
+  const language = languages.length > 0 ? languages.join(", ") : meta.audioType || "";
   return {
     name,
     title: lines.join("\n"),
-    quality
+    quality,
+    language
   };
 }
 
@@ -500,6 +502,7 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
               name: formatted.name,
               title: formatted.title,
               quality: formatted.quality,
+              language: formatted.language || void 0,
               provider: "moviesdrive"
             });
           });
@@ -541,6 +544,7 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
                 name: formatted.name,
                 title: formatted.title,
                 quality: formatted.quality,
+                language: formatted.language || void 0,
                 provider: "moviesdrive"
               });
             });
