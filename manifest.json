@@ -23,114 +23,120 @@
       ]
     },
     {
-      "id": "animepahe",
-      "name": "AnimePahe",
-      "description": "AnimePahe (Sub/Dub)",
+      "id": "hdhub4u",
+      "name": "HDHub4u",
+      "description": "Direct links from HDHub4u with high-speed download support",
+      "version": "1.1.1",
+      "author": "Arnav",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/hdhub4u.js",
+      "enabled": true,
+      "formats": [
+        "mkv",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=new19.hdhub4u.cl&sz=128",
+      "contentLanguage": [
+        "en",
+        "hin"
+      ]
+    },
+    {
+      "id": "hicine",
+      "name": "HiCine",
+      "description": "Fast direct R2 & FSL streams for movies and series",
+      "version": "1.0.0",
+      "author": "Arnav",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/hicine.js",
+      "enabled": true,
+      "formats": [
+        "mkv",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=hicine.one&sz=128",
+      "contentLanguage": [
+        "en",
+        "hin"
+      ]
+    },
+    {
+      "id": "moviesdrive",
+      "name": "MoviesDrive",
+      "description": "MoviesDrive streaming with HubCloud and Google Drive extraction",
       "version": "1.0.1",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
       ],
-      "filename": "providers/animepahe.js",
+      "filename": "providers/moviesdrive.js",
       "enabled": true,
-      "hasSettings": true,
       "formats": [
-        "m3u8"
+        "mkv",
+        "mp4"
       ],
-      "logo": "https://www.google.com/s2/favicons?domain=animepahe.ru&sz=128",
+      "logo": "https://www.google.com/s2/favicons?domain=moviesdrives.my&sz=128",
       "contentLanguage": [
-        "en"
+        "en",
+        "hin"
       ]
     },
     {
-      "id": "uhdmovies",
-      "name": "UHDMovies",
-      "description": "UHD Movies streaming with multiple resolution",
-      "version": "1.2.0",
+      "id": "vegamovies",
+      "name": "VegaMovies",
+      "description": "VegaMovies dual-audio movies and web series",
+      "version": "1.0.0",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
       ],
-      "filename": "providers/uhdmovies.js",
+      "filename": "providers/vegamovies.js",
       "enabled": true,
       "formats": [
-        "mkv"
+        "mkv",
+        "mp4"
       ],
-      "logo": "https://www.google.com/s2/favicons?domain=uhdmovies.pink&sz=128",
+      "logo": "https://www.google.com/s2/favicons?domain=vegamoviez.im&sz=128",
       "contentLanguage": [
-        "en"
+        "en",
+        "hin"
       ]
     },
     {
-      "id": "moviesmod",
-      "name": "MoviesMod",
-      "description": "Movie and TV show streams from MoviesMod with multiple quality options",
-      "version": "1.0.1",
+      "id": "rogmovies",
+      "name": "RogMovies",
+      "description": "RogMovies Bollywood and Indian movies & series",
+      "version": "1.0.0",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
       ],
-      "filename": "providers/moviesmod.js",
+      "filename": "providers/rogmovies.js",
       "enabled": true,
       "formats": [
-        "mkv"
+        "mkv",
+        "mp4"
       ],
-      "logo": "https://www.google.com/s2/favicons?domain=moviesmod.farm&sz=128",
+      "logo": "https://www.google.com/s2/favicons?domain=rogmovies.hair&sz=128",
       "contentLanguage": [
+        "hin",
         "en"
       ]
-    },
-    {
-      "id": "dahmermovies",
-      "name": "DahmerMovies",
-      "description": "Dahmer Movies streaming service. Can be slow at times to fetch and stream. Only use if needed.",
-      "version": "1.0.2",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/dahmermovies.js",
-      "enabled": true,
-      "hasSettings": true,
-      "formats": [
-        "mkv"
-      ],
-      "logo": "https://image.similarpng.com/file/similarpng/very-thumbnail/2021/05/Letter-D-logo-design-template-with-geometric-shape-style-on-transparent-background-PNG.png",
-      "contentLanguage": [
-        "en"
-      ]
-    },
-    {
-      "id": "netmirror",
-      "name": "NetMirror",
-      "description": "Streaming links from netmirror. Automatically disabled on iOS due to compatibility issues.",
-      "version": "1.0.3",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/netmirror.js",
-      "enabled": true,
-      "hasSettings": true,
-      "logo": "https://net22.cc/favicon.ico",
-      "contentLanguage": [
-        "en"
-      ],
-      "disabledPlatforms": [
-        "ios"
-      ],
-      "supportsExternalPlayer": false
     },
     {
       "id": "streamflix",
       "name": "StreamFlix",
       "description": "Direct links via StreamFlix API",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -148,253 +154,26 @@
       ]
     },
     {
-      "id": "moviebox",
-      "name": "MovieBox",
-      "description": "MovieBox streaming with multiple language support (DASH + MP4)",
-      "version": "1.1.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/moviebox.js",
-      "enabled": true,
-      "formats": [
-        "mp4",
-        "mpd"
-      ],
-      "logo": "https://moviebox.ph/favicon.ico",
-      "contentLanguage": [
-        "en",
-        "hin",
-        "tam",
-        "tel"
-      ]
-    },
-    {
-      "id": "vixsrc",
-      "name": "Vixsrc",
-      "description": "Vixsrc M3U8 streaming with auto quality selection",
+      "id": "movieblast",
+      "name": "MovieBlast",
+      "description": "Direct links via MovieBlast API with multi-language support",
       "version": "1.0.0",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
       ],
-      "filename": "providers/vixsrc.js",
+      "filename": "providers/movieblast.js",
       "enabled": true,
-      "logo": "https://vixsrc.to/favicon.ico",
-      "contentLanguage": [
-        "en"
-      ]
-    },
-    {
-      "id": "dvdplay",
-      "name": "DVDPlay",
-      "description": "DVDPlay direct download links with HubCloud extraction",
-      "version": "1.0.2",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/dvdplay.js",
-      "enabled": false,
       "formats": [
-        "mkv"
-      ],
-      "logo": "https://www.google.com/s2/favicons?domain=dvdplay.com&sz=128",
-      "contentLanguage": [
-        "mal",
-        "tam",
-        "hin"
-      ]
-    },
-    {
-      "id": "yflix",
-      "name": "YFlix",
-      "description": "YFlix streaming",
-      "version": "1.1.2",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/yflix.js",
-      "enabled": true,
-      "limited": true,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "logo": "https://yflix.to/assets/uploads/2f505f3de3c99889c1a72557f3e3714fc0c457b0.png",
-      "contentLanguage": [
-        "en"
-      ]
-    },
-    {
-      "id": "videasy",
-      "name": "VIDEASY",
-      "description": "VideoEasy streaming with multiple server support and languages",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/videasy.js",
-      "enabled": false,
-      "limited": true,
-      "formats": [
-        "m3u8",
         "mp4",
         "mkv"
       ],
-      "logo": "https://www.videasy.net/logo.png",
+      "logo": "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/Icons/movieblast.png",
       "contentLanguage": [
-        "en",
-        "de",
-        "it",
-        "fr",
-        "hi",
-        "es",
-        "pt"
-      ]
-    },
-    {
-      "id": "mallumv",
-      "name": "MalluMV",
-      "description": "MalluMV direct links with support for Tamil, Telugu, Hindi, Malayalam, and Kannada movies",
-      "version": "1.0.1",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie"
-      ],
-      "filename": "providers/mallumv.js",
-      "enabled": false,
-      "formats": [
-        "mkv",
-        "mp4"
-      ],
-      "logo": "https://mallumv.life/favicon.ico",
-      "contentLanguage": [
-        "ta",
         "te",
         "hi",
-        "ml",
-        "kn"
-      ]
-    },
-    {
-      "id": "vidlink",
-      "name": "Vidlink",
-      "description": "Vidlink streaming with encrypted TMDB ID support for movies and TV shows",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/vidlink.js",
-      "enabled": true,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "logo": "https://vidlink.pro/favicon.ico",
-      "contentLanguage": [
         "en"
-      ]
-    },
-    {
-      "id": "vidnest",
-      "name": "Vidnest",
-      "description": "Vidnest streaming with encrypted AES-GCM sources",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/vidnest.js",
-      "enabled": false,
-      "formats": [
-        "mp4",
-        "m3u8"
-      ],
-      "logo": "https://vidnest.fun/favicon.ico",
-      "contentLanguage": [
-        "en"
-      ]
-    },
-    {
-      "id": "vidnest-anime",
-      "name": "VidnestAnime",
-      "description": "Vidnest anime streaming with TMDB→AniList mapping and 5 servers (hindi, satoru, miko, pahe, anya)",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/vidnest-anime.js",
-      "enabled": false,
-      "formats": [
-        "m3u8"
-      ],
-      "logo": "https://vidnest.fun/favicon.ico",
-      "contentLanguage": [
-        "en",
-        "hi",
-        "ja"
-      ],
-      "limited": true,
-      "notes": "Automatically maps TMDB IDs to AniList. Supports sub/dub."
-    },
-    {
-      "id": "cinevibe",
-      "name": "Cinevibe",
-      "description": "Cinevibe (Movies)",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie"
-      ],
-      "filename": "providers/cinevibe.js",
-      "enabled": false,
-      "formats": [
-        "mp4",
-        "m3u8"
-      ],
-      "logo": "https://www.google.com/s2/favicons?domain=cinevibe.online&sz=128",
-      "contentLanguage": [
-        "en"
-      ]
-    },
-    {
-      "id": "cinemacity",
-      "name": "CinemaCity",
-      "description": "CinemaCity (Multi-Language)",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/cinemacity.js",
-      "enabled": true,
-      "formats": [
-        "mp4"
-      ],
-      "logo": "https://www.google.com/s2/favicons?domain=cinema-city.pl&sz=128",
-      "contentLanguage": [
-        "en",
-        "hi",
-        "ta",
-        "te",
-        "id",
-        "pl",
-        "ar"
       ]
     },
     {
@@ -446,194 +225,22 @@
       ]
     },
     {
-      "id": "hdhub4u",
-      "name": "HDHub4u",
-      "description": "Direct links from HDHub4u with high-speed download support",
-      "version": "1.1.0",
+      "id": "vidlink",
+      "name": "Vidlink",
+      "description": "Vidlink streaming with encrypted TMDB ID support for movies and TV shows",
+      "version": "1.0.1",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
         "tv"
       ],
-      "filename": "providers/hdhub4u.js",
+      "filename": "providers/vidlink.js",
       "enabled": true,
       "formats": [
-        "mkv",
+        "m3u8",
         "mp4"
       ],
-      "logo": "https://www.google.com/s2/favicons?domain=new6.hdhub4u.fo&sz=128",
-      "contentLanguage": [
-        "en",
-        "hin"
-      ]
-    },
-    {
-      "id": "allmovieland",
-      "name": "AllMovieLand",
-      "description": "AllMovieLand streaming provider with multi-language support",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/allmovieland.js",
-      "enabled": true,
-      "formats": [
-        "m3u8"
-      ],
-      "logo": "https://www.google.com/s2/favicons?domain=allmovieland.one&sz=128",
-      "contentLanguage": [
-        "en",
-        "hi",
-        "ta",
-        "te"
-      ]
-    },
-    {
-      "id": "dooflix",
-      "name": "DooFlix",
-      "description": "Fast streaming provider with direct TMDB integration",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/dooflix.js",
-      "enabled": false,
-      "formats": [
-        "m3u8"
-      ],
-      "logo": "https://www.google.com/s2/favicons?domain=dooflix.org&sz=128",
-      "contentLanguage": [
-        "en",
-        "hi"
-      ]
-    },
-    {
-      "id": "movieblast",
-      "name": "MovieBlast",
-      "description": "Direct links via MovieBlast API with multi-language support",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/movieblast.js",
-      "enabled": true,
-      "formats": [
-        "mp4",
-        "mkv"
-      ],
-      "logo": "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/Icons/movieblast.png",
-      "contentLanguage": [
-        "te",
-        "hi",
-        "en"
-      ]
-    },
-    {
-      "id": "mycima",
-      "name": "MyCima",
-      "description": "Arabic streaming provider with movies, series and anime",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/mycima.js",
-      "enabled": true,
-      "formats": [
-        "mp4",
-        "m3u8"
-      ],
-      "logo": "https://www.google.com/s2/favicons?domain=wecima.show&sz=128",
-      "contentLanguage": [
-        "ar"
-      ]
-    },
-    {
-      "id": "moviesdrive",
-      "name": "MoviesDrive",
-      "description": "MoviesDrive streaming with HubCloud and Google Drive extraction",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/moviesdrive.js",
-      "enabled": true,
-      "formats": [
-        "mkv",
-        "mp4"
-      ],
-      "logo": "https://www.google.com/s2/favicons?domain=moviesdrives.my&sz=128",
-      "contentLanguage": [
-        "en",
-        "hin"
-      ]
-    },
-    {
-      "id": "hianime",
-      "name": "HiAnime",
-      "description": "HiAnime multi-server anime streaming with real-time mapping and subtitles",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/hianime.js",
-      "enabled": true,
-      "hasSettings": true,
-      "formats": [
-        "m3u8"
-      ],
-      "logo": "https://www.google.com/s2/favicons?domain=hianime.to&sz=128",
-      "contentLanguage": [
-        "en"
-      ]
-    },
-    {
-      "id": "kurage",
-      "name": "Kurage",
-      "description": "Kurage.live anime streaming with tRPC API and multi-server proxy support",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/kurage.js",
-      "enabled": true,
-      "formats": [
-        "mp4"
-      ],
-      "logo": "https://kurage.live/favicon.ico",
-      "contentLanguage": [
-        "en"
-      ]
-    },
-    {
-      "id": "anizone",
-      "name": "AniZone",
-      "description": "AniZone high-quality anime streaming with multi-audio and soft subtitles",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/anizone.js",
-      "enabled": true,
-      "formats": [
-        "m3u8"
-      ],
-      "logo": "https://anizone.to/favicon.ico",
+      "logo": "https://vidlink.pro/favicon.ico",
       "contentLanguage": [
         "en"
       ]

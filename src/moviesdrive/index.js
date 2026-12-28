@@ -68,18 +68,18 @@ async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
         const allLinks = [];
         
         if (mediaType === 'movie') {
-            const downloadLinks = $("h5 > a").map((i, el) => $(el).attr("href")).get();
-            for (const dLink of [...new Set(downloadLinks)]) {
+            const downloadLinks = [...new Set($("h5 > a").map((i, el) => $(el).attr("href")).get())];
+            const movieTitle = tmdbData.title || tmdbData.name;
+            const extractedBatches = await Promise.all(downloadLinks.map(async (dLink) => {
                 const extracted = await extractMdrive(dLink);
-                for (const server of extracted) {
-                    const streams = await loadExtractor(server, href);
-                    allLinks.push(...streams.map(s => ({
-                        ...s,
-                        title: `${tmdbData.title || tmdbData.name} - ${s.name} [${s.quality}p]`,
-                        provider: "moviesdrive"
-                    })));
-                }
-            }
+                const streamBatches = await Promise.all(extracted.map(server => loadExtractor(server, href)));
+                return streamBatches.flat().map(s => ({
+                    ...s,
+                    title: `${movieTitle} - ${s.name} [${s.quality}p]`,
+                    provider: "moviesdrive"
+                }));
+            }));
+            allLinks.push(...extractedBatches.flat());
         } else {
             // TV Series
             const stag = `Season ${seasonNum}`;

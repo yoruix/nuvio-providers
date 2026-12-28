@@ -1,6 +1,6 @@
 /**
  * moviesdrive - Built from src/moviesdrive/
- * Generated: 2026-12-28T02:56:53.878Z
+ * Generated: 2026-12-28T03:15:11.836Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -223,17 +223,17 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
       const $ = import_cheerio_without_node_native2.default.load(pageHtml);
       const allLinks = [];
       if (mediaType === "movie") {
-        const downloadLinks = $("h5 > a").map((i, el) => $(el).attr("href")).get();
-        for (const dLink of [...new Set(downloadLinks)]) {
+        const downloadLinks = [...new Set($("h5 > a").map((i, el) => $(el).attr("href")).get())];
+        const movieTitle = tmdbData.title || tmdbData.name;
+        const extractedBatches = yield Promise.all(downloadLinks.map((dLink) => __async(this, null, function* () {
           const extracted = yield extractMdrive(dLink);
-          for (const server of extracted) {
-            const streams = yield loadExtractor(server, href);
-            allLinks.push(...streams.map((s) => __spreadProps(__spreadValues({}, s), {
-              title: `${tmdbData.title || tmdbData.name} - ${s.name} [${s.quality}p]`,
-              provider: "moviesdrive"
-            })));
-          }
-        }
+          const streamBatches = yield Promise.all(extracted.map((server) => loadExtractor(server, href)));
+          return streamBatches.flat().map((s) => __spreadProps(__spreadValues({}, s), {
+            title: `${movieTitle} - ${s.name} [${s.quality}p]`,
+            provider: "moviesdrive"
+          }));
+        })));
+        allLinks.push(...extractedBatches.flat());
       } else {
         const stag = `Season ${seasonNum}`;
         const sep = `Ep${String(episodeNum).padStart(2, "0")}|Ep${episodeNum}`;
