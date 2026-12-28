@@ -1,4 +1,5 @@
 import cheerio from 'cheerio-without-node-native';
+import { formatEclipsiaStream } from '../utils/streamFormatter.js';
 
 const DOMAINS_URL = 'https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json';
 const FALLBACK_DOMAIN = 'https://vegamoviez.im';
@@ -120,20 +121,20 @@ async function parseButtonServers(html, qualityHint) {
         const lowHref = href.toLowerCase();
 
         if (/fslv2|fsl v2|fsl2/.test(lowText) || lowHref.includes('.r2.cloudflarestorage.com')) {
-            out.push({ server: 'FSLv2', quality, url: href, size });
+            out.push({ server: 'FSLv2', quality, url: href, size, fileName: header });
         } else if (/pixel ?server|pixeldrain/.test(lowText) || lowHref.includes('pixeldrain')) {
-            out.push({ server: 'PixelDrain', quality, url: pixelDrainApiUrl(href), size });
+            out.push({ server: 'PixelDrain', quality, url: pixelDrainApiUrl(href), size, fileName: header });
         } else if (/10gbps/.test(lowText) || lowHref.includes('gpdl')) {
             gpdlTasks.push(
                 resolveGpdl(href).then(direct => {
-                    if (direct) out.push({ server: '10Gbps', quality, url: direct, size });
+                    if (direct) out.push({ server: '10Gbps', quality, url: direct, size, fileName: header });
                 })
             );
         } else if (/fsl/.test(lowText) && !/\.r2\.dev$/i.test(new URL(href).hostname)) {
-            out.push({ server: 'FSL', quality, url: href, size });
+            out.push({ server: 'FSL', quality, url: href, size, fileName: header });
         } else if (lowText.includes('download file') || lowText.includes('s3 server') || lowHref.includes('workers.dev')) {
             const srv = lowHref.includes('workers.dev') ? 'ZipDisk' : (lowText.includes('s3') ? 'S3' : 'VCloud');
-            out.push({ server: srv, quality, url: href, size });
+            out.push({ server: srv, quality, url: href, size, fileName: header });
         }
     }
 
@@ -399,13 +400,15 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
             return true;
         }).slice(0, 6);
 
-        const results = await Promise.all(uniqueItems.map(it => {
-            if (/nexdrive/i.test(it.href)) return resolveNexdrive(it.href, postUrl, mediaType, episode, it.quality);
-            return resolveTarget(it.href, postUrl, it.quality);
+        const results = await Promise.all(uniqueItems.map(async (it) => {
+            const items = /nexdrive/i.test(it.href)
+                ? await resolveNexdrive(it.href, postUrl, mediaType, episode, it.quality)
+                : await resolveTarget(it.href, postUrl, it.quality);
+            return items.map(r => ({ ...r, ctx: it.ctx }));
         }));
 
         const epTag = mediaType === 'tv' && season != null && episode != null
-            ? ` S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
+            ? `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
             : '';
 
         const seen = new Set();
