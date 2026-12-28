@@ -5,6 +5,7 @@ import {
   extractServerName, formatBytes 
 } from './utils.js';
 import { loadExtractor, getRedirectLinks } from './extractors.js';
+import { formatEclipsiaStream } from '../utils/streamFormatter.js';
 
 async function search(query) {
   const domain = await getCurrentDomain();
@@ -187,29 +188,39 @@ async function getStreams(tmdbId, mediaType = "movie", season = null, episode = 
       filteredLinks = finalLinks.filter(link => link.episode === episode);
     }
     
+    const epTag = mediaType === "tv" && season && episode
+      ? `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
+      : '';
+
     const streams = filteredLinks.map(link => {
-      let mediaTitle = link.fileName && link.fileName !== "Unknown" ? link.fileName : mediaInfo.title;
-      if (mediaType === "tv" && season && episode) {
-          mediaTitle = `${mediaInfo.title} S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`;
-      }
-      
       const serverName = extractServerName(link.source);
       let qualityStr = "Unknown";
       if (typeof link.quality === "number" && link.quality > 0) {
-          if (link.quality >= 2160) qualityStr = "4K";
+          if (link.quality >= 2160) qualityStr = "2160p";
           else if (link.quality >= 1080) qualityStr = "1080p";
           else if (link.quality >= 720) qualityStr = "720p";
           else if (link.quality >= 480) qualityStr = "480p";
       } else if (typeof link.quality === "string") {
           qualityStr = link.quality;
       }
-      
-      return {
-        name: `HDHub4u ${serverName}`,
-        title: mediaTitle,
-        url: link.url,
+
+      const sizeStr = formatBytes(link.size);
+      const formatted = formatEclipsiaStream({
+        provider: "HdHub4u",
         quality: qualityStr,
-        size: formatBytes(link.size),
+        server: serverName,
+        size: sizeStr !== "Unknown" ? sizeStr : "",
+        rawText: `${link.fileName || ""} ${link.source || ""}`,
+        epTag,
+        headerMode: "size"
+      });
+
+      return {
+        name: formatted.name,
+        title: formatted.title,
+        url: link.url,
+        quality: formatted.quality === "2160p" ? "4K" : formatted.quality,
+        size: sizeStr,
         headers: link.headers || undefined,
         provider: "hdhub4u"
       };

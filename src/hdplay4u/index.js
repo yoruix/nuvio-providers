@@ -1,3 +1,5 @@
+import { formatEclipsiaStream } from '../utils/streamFormatter.js';
+
 const BASE_URL = 'https://hdplay4u.net';
 const TMDB_API_KEY = '439c478a771f35c05022f9feabcca01c';
 
@@ -144,7 +146,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
         const out = [];
         const seen = new Set();
         const epTag = mediaType === 'tv' && season != null && episode != null
-            ? ` S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
+            ? `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
             : '';
 
         const list = Array.isArray(play.streams) ? play.streams : [];
@@ -154,16 +156,25 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
             seen.add(url);
 
             const langs = Array.isArray(s.languages) && s.languages.length
-                ? s.languages.map(l => l.name || l.code).join(', ')
-                : '';
+                ? s.languages.map(l => l.name || l.code).filter(Boolean)
+                : [];
             const quals = Array.isArray(s.qualities) && s.qualities.length
-                ? s.qualities[s.qualities.length - 1].label || 'Auto'
-                : 'Auto';
-            const label = s.label || s.print_name || 'Stream';
+                ? s.qualities[s.qualities.length - 1].label || '1080p'
+                : '1080p';
+            const label = s.label || s.print_name || 'HLS';
+            const formatted = formatEclipsiaStream({
+                provider: 'HDPlay4u',
+                quality: quals,
+                server: label,
+                rawText: `${label} ${quals}`,
+                languages: langs,
+                epTag,
+                headerMode: 'server'
+            });
 
             out.push({
-                name: `HDPlay4u${langs ? ` [${langs}]` : ''}`,
-                title: `${info.title || 'Stream'}${epTag} (${label})`,
+                name: formatted.name,
+                title: formatted.title,
                 url,
                 quality: quals,
                 headers: HEADERS,
@@ -172,9 +183,16 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
         }
 
         if (out.length === 0 && play.item && play.item.video_url) {
+            const formatted = formatEclipsiaStream({
+                provider: 'HDPlay4u',
+                quality: '1080p',
+                server: 'HLS',
+                epTag,
+                headerMode: 'server'
+            });
             out.push({
-                name: 'HDPlay4u',
-                title: `${info.title || 'Stream'}${epTag}`,
+                name: formatted.name,
+                title: formatted.title,
                 url: play.item.video_url,
                 quality: 'Auto',
                 headers: HEADERS,

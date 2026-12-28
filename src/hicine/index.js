@@ -1,3 +1,5 @@
+import { formatEclipsiaStream } from '../utils/streamFormatter.js';
+
 const HICINE_BASE = 'https://hicine.one';
 const TMDB_API_KEY = '439c478a771f35c05022f9feabcca01c';
 const HEADERS = {
@@ -126,11 +128,21 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
                                 const quality = group.quality || 'HD';
                                 const sizeStr = dlData.size || group.size || '';
                                 const serverLabel = opt.name || host.name || 'Direct';
-                                return {
-                                    name: `HiCine - ${serverLabel}`,
-                                    title: `${info.title}${mediaType === 'tv' ? ` S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}` : ''} [${quality}]${sizeStr ? ` (${sizeStr})` : ''}`,
-                                    url,
+                                const epTag = mediaType === 'tv' ? `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}` : '';
+                                const formatted = formatEclipsiaStream({
+                                    provider: 'HiCine',
                                     quality,
+                                    server: serverLabel,
+                                    size: sizeStr,
+                                    rawText: `${group.title || ''} ${dlData.title || ''} ${opt.name || ''}`,
+                                    epTag,
+                                    headerMode: 'size'
+                                });
+                                return {
+                                    name: formatted.name,
+                                    title: formatted.title,
+                                    url,
+                                    quality: formatted.quality,
                                     size: sizeStr || undefined,
                                     provider: 'hicine'
                                 };

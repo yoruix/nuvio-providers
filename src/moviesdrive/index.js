@@ -1,6 +1,7 @@
 import cheerio from 'cheerio-without-node-native';
 import { HEADERS } from './constants.js';
 import { getMainUrl, loadExtractor, fetchWithTimeout } from './utils.js';
+import { formatEclipsiaStream } from '../utils/streamFormatter.js';
 
 async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
     console.log(`[MoviesDrive] Querying streams for TMDB: ${tmdbId}, Type: ${mediaType}`);
@@ -71,21 +72,33 @@ async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
         
         if (mediaType === 'movie') {
             const downloadLinks = [...new Set($("h5 > a").map((i, el) => $(el).attr("href")).get())];
-            const movieTitle = tmdbData.title || tmdbData.name;
             const extractedBatches = await Promise.all(downloadLinks.map(async (dLink) => {
                 const extracted = await extractMdrive(dLink);
                 const streamBatches = await Promise.all(extracted.map(server => loadExtractor(server, href)));
-                return streamBatches.flat().map(s => ({
-                    ...s,
-                    title: `${movieTitle} - ${s.name} [${s.quality}p]`,
-                    provider: "moviesdrive"
-                }));
+                return streamBatches.flat().map(s => {
+                    const formatted = formatEclipsiaStream({
+                        provider: "MoviesDrive",
+                        quality: `${s.quality}p`,
+                        server: s.name,
+                        size: s.size || "",
+                        rawText: s.fileName || "",
+                        headerMode: "server-first"
+                    });
+                    return {
+                        ...s,
+                        name: formatted.name,
+                        title: formatted.title,
+                        quality: formatted.quality,
+                        provider: "moviesdrive"
+                    };
+                });
             }));
             allLinks.push(...extractedBatches.flat());
         } else {
             // TV Series - parallelized
             const stag = `Season ${seasonNum}`;
             const sep = `Ep${String(episodeNum).padStart(2, '0')}|Ep${episodeNum}`;
+            const epTag = `S${String(seasonNum).padStart(2, '0')}E${String(episodeNum).padStart(2, '0')}`;
             const entries = $("h5").filter((i, el) => new RegExp(stag, "i").test($(el).text()));
             const nextHrefs = entries.get().map(entry => $(entry).next().find("a").attr("href")).filter(Boolean);
             
@@ -103,11 +116,24 @@ async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
                         if (link2) epLinks.push(link2);
                     }
                     const streamBatches = await Promise.all([...new Set(epLinks)].map(epLink => loadExtractor(epLink, nextHref)));
-                    return streamBatches.flat().map(s => ({
-                        ...s,
-                        title: `${tmdbData.title || tmdbData.name} S${seasonNum}E${episodeNum} - ${s.name} [${s.quality}p]`,
-                        provider: "moviesdrive"
-                    }));
+                    return streamBatches.flat().map(s => {
+                        const formatted = formatEclipsiaStream({
+                            provider: "MoviesDrive",
+                            quality: `${s.quality}p`,
+                            server: s.name,
+                            size: s.size || "",
+                            rawText: s.fileName || "",
+                            epTag,
+                            headerMode: "server-first"
+                        });
+                        return {
+                            ...s,
+                            name: formatted.name,
+                            title: formatted.title,
+                            quality: formatted.quality,
+                            provider: "moviesdrive"
+                        };
+                    });
                 } catch (e) {
                     return [];
                 }

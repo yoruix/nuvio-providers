@@ -353,8 +353,8 @@ function processMovieStreams(movieData, config) {
     config.premium.forEach((baseUrl, index) => {
       const streamUrl = `${baseUrl}${movieData.movielink}`;
       streams.push({
-        name: "StreamFlix",
-        title: `${movieData.moviename} - Premium Quality`,
+        name: "StreamFlix • 1080p • Premium",
+        title: "1080p • Direct",
         url: streamUrl,
         quality: "1080p",
         size: movieData.movieduration || "Unknown",
@@ -372,8 +372,8 @@ function processMovieStreams(movieData, config) {
     config.movies.forEach((baseUrl, index) => {
       const streamUrl = `${baseUrl}${movieData.movielink}`;
       streams.push({
-        name: "StreamFlix",
-        title: `${movieData.moviename} - Standard Quality`,
+        name: "StreamFlix • 720p • Standard",
+        title: "720p • Direct",
         url: streamUrl,
         quality: "720p",
         size: movieData.movieduration || "Unknown",
@@ -404,6 +404,7 @@ function processTVStreams(tvData, config, seasonNum, episodeNum) {
       
       // If specific episode requested
       if (seasonNum !== null && episodeNum !== null) {
+        const epTag = `S${String(seasonNum).padStart(2, '0')}E${String(episodeNum).padStart(2, '0')}`;
         const seasonData = seasonsData[seasonNum];
         if (seasonData) {
           const episodeData = seasonData[episodeNum - 1];
@@ -411,8 +412,8 @@ function processTVStreams(tvData, config, seasonNum, episodeNum) {
             config.premium.forEach(baseUrl => {
               const streamUrl = `${baseUrl}${episodeData.link}`;
               streams.push({
-                name: "StreamFlix",
-                title: `${tvData.moviename} S${seasonNum}E${episodeNum} - ${episodeData.name}`,
+                name: "StreamFlix • 1080p • Premium",
+                title: `1080p • Direct • ${epTag}`,
                 url: streamUrl,
                 quality: "1080p",
                 size: episodeData.runtime ? `${episodeData.runtime}min` : "Unknown",
@@ -431,11 +432,12 @@ function processTVStreams(tvData, config, seasonNum, episodeNum) {
           for (const [epIndex, episodeData] of Object.entries(episodes)) {
             if (config.premium && episodeData.link) {
               const epNum = parseInt(epIndex) + 1;
+              const epTag = `S${String(season).padStart(2, '0')}E${String(epNum).padStart(2, '0')}`;
               config.premium.forEach(baseUrl => {
                 const streamUrl = `${baseUrl}${episodeData.link}`;
                 streams.push({
-                  name: "StreamFlix",
-                  title: `${tvData.moviename} S${season}E${epNum} - ${episodeData.name}`,
+                  name: "StreamFlix • 1080p • Premium",
+                  title: `1080p • Direct • ${epTag}`,
                   url: streamUrl,
                   quality: "1080p",
                   size: episodeData.runtime ? `${episodeData.runtime}min` : "Unknown",
@@ -453,10 +455,11 @@ function processTVStreams(tvData, config, seasonNum, episodeNum) {
       
       // Fallback if no episodes found
       if (streams.length === 0 && config.premium && seasonNum !== null && episodeNum !== null) {
+        const epTag = `S${String(seasonNum).padStart(2, '0')}E${String(episodeNum).padStart(2, '0')}`;
         const fallbackUrl = `${config.premium[0]}tv/${tvData.moviekey}/s${seasonNum}/episode${episodeNum}.mkv`;
         streams.push({
-          name: "StreamFlix",
-          title: `${tvData.moviename} S${seasonNum}E${episodeNum} (Fallback)`,
+          name: "StreamFlix • 720p • Fallback",
+          title: `720p • Direct • ${epTag}`,
           url: fallbackUrl,
           quality: "720p",
           size: "Unknown",
@@ -476,10 +479,11 @@ function processTVStreams(tvData, config, seasonNum, episodeNum) {
       
       // Generate fallback stream
       if (config.premium && seasonNum !== null && episodeNum !== null) {
+        const epTag = `S${String(seasonNum).padStart(2, '0')}E${String(episodeNum).padStart(2, '0')}`;
         const fallbackUrl = `${config.premium[0]}tv/${tvData.moviekey}/s${seasonNum}/episode${episodeNum}.mkv`;
         return [{
-          name: "StreamFlix",
-          title: `${tvData.moviename} S${seasonNum}E${episodeNum} (Fallback)`,
+          name: "StreamFlix • 720p • Fallback",
+          title: `720p • Direct • ${epTag}`,
           url: fallbackUrl,
           quality: "720p",
           size: "Unknown",

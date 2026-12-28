@@ -361,6 +361,80 @@ function extractHubCloud(hubCloudUrl, baseMeta) {
     return results;
   });
 }
+function format4kHdHubStream(link, sourceResult, isSeries, season, episode) {
+  const height = sourceResult.meta.height ? `${sourceResult.meta.height}p` : "1080p";
+  const sizeStr = link.meta.bytes ? formatBytes(link.meta.bytes) : "";
+  let server = String(link.source || "HubCloud").trim();
+  if (/^Direct R2$/i.test(server)) server = "Direct";
+  else if (/^HubCloud 10Gbps$/i.test(server)) server = "10Gbps";
+  else if (/^ZipDisk Server$/i.test(server)) server = "ZipDisk";
+
+  const rawText = `${sourceResult.meta.title || ""} ${link.meta.title || ""}`.replace(/[._]+/g, " ");
+  const langs = [];
+  const langMap = [
+    ["English", /\b(eng|english)\b/i],
+    ["Hindi", /\b(hin|hindi)\b/i],
+    ["Tamil", /\b(tam|tamil)\b/i],
+    ["Telugu", /\b(tel|telugu)\b/i],
+    ["Malayalam", /\b(mal|malayalam)\b/i],
+    ["Kannada", /\b(kan|kannada)\b/i],
+    ["Japanese", /\b(jap|jpn|japanese)\b/i],
+    ["Korean", /\b(kor|korean)\b/i]
+  ];
+  for (const [label, re] of langMap) {
+    if (re.test(rawText)) langs.push(label);
+  }
+
+  let rip = "";
+  if (/\bblu[\s-]?ray\b|\bbdrip\b|\bbrrip\b/i.test(rawText)) rip = "Blu-ray";
+  else if (/\bweb[\s-]?dl\b/i.test(rawText)) rip = "WEB-DL";
+  else if (/\bweb[\s-]?rip\b/i.test(rawText)) rip = "WEBRip";
+  else if (/\bhd[\s-]?rip\b/i.test(rawText)) rip = "HDRip";
+  const remux = /\bremux\b/i.test(rawText) ? "REMUX" : "";
+  const bitrateMatch = rawText.match(/\b(\d+(?:\.\d+)?\s*Mbps)\b/i);
+  const bitrate = bitrateMatch ? bitrateMatch[1] : "";
+
+  const bitDepth = /\b10[\s-]?bit\b/i.test(rawText) ? "10Bit" : "";
+  const hdr = [];
+  if (/\b(dv|dolby\s*vision|dovi)\b/i.test(rawText)) hdr.push("DV");
+  if (/\bhdr10\+/i.test(rawText)) hdr.push("HDR10+");
+  else if (/\bhdr10\b/i.test(rawText)) hdr.push("HDR10");
+  else if (/\bhdr\b/i.test(rawText)) hdr.push("HDR");
+
+  let vCodec = "";
+  if (/\b(h\s*265|x265|hevc)\b/i.test(rawText)) vCodec = "H.265";
+  else if (/\b(h\s*264|x264|avc)\b/i.test(rawText)) vCodec = "H.264";
+  else if (/\bav1\b/i.test(rawText)) vCodec = "AV1";
+
+  const aParts = [];
+  const hasAtmos = /\batmos\b/i.test(rawText);
+  if (/\btruehd\s*7\s*1\b/i.test(rawText)) aParts.push("TrueHD 7.1");
+  else if (/\btruehd\b/i.test(rawText)) aParts.push("TrueHD");
+  if (/\b(ddp|dd\+|eac3)\s*5\s*1\b/i.test(rawText)) aParts.unshift("DDP 5.1");
+  else if (/\b(ddp|dd\+|eac3)\b/i.test(rawText)) aParts.unshift("DDP");
+  else if (/\b(dd|ac3)\s*5\s*1\b/i.test(rawText)) aParts.unshift("DD 5.1");
+  else if (/\bdts[\s-]?hd\s*ma\b/i.test(rawText)) aParts.push("DTS-HD MA");
+  else if (/\bdts\b/i.test(rawText)) aParts.push("DTS");
+  else if (aParts.length === 0 && /\baac\b/i.test(rawText)) aParts.push("AAC");
+  let aCodec = aParts.join(" + ");
+  if (hasAtmos) aCodec = aCodec ? `${aCodec} Atmos` : "Atmos";
+
+  const epTag = isSeries && season && episode ? `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}` : "";
+  const line1 = [height.toUpperCase(), ...langs, epTag].filter(Boolean).join(" • ");
+  const line2 = [rip, remux, server, bitrate].filter(Boolean).join(" • ");
+  const line3 = [bitDepth, ...hdr, vCodec, aCodec].filter(Boolean).join(" • ");
+
+  return {
+    name: ["4kHdHub", height, sizeStr || server].filter(Boolean).join(" • "),
+    title: [line1, line2, line3].filter(Boolean).join("\n"),
+    url: link.url,
+    quality: height,
+    size: sizeStr || void 0,
+    behaviorHints: {
+      bingeGroup: `4khdhub-${link.source}`
+    }
+  };
+}
 var cheerio3 = require("cheerio-without-node-native");
 function getStreams(tmdbId, type, season, episode) {
   return __async(this, null, function* () {
@@ -404,16 +478,7 @@ function getStreams(tmdbId, type, season, episode) {
         if (sourceResult && sourceResult.url) {
           console.log(`[4KHDHub] Extracting from HubCloud: ${sourceResult.url}`);
           const extractedLinks = yield extractHubCloud(sourceResult.url, sourceResult.meta);
-          return extractedLinks.map((link) => ({
-            name: `4KHDHub - ${link.source}${sourceResult.meta.height ? ` ${sourceResult.meta.height}p` : ""}`,
-            title: `${link.meta.title}
-${formatBytes(link.meta.bytes || 0)}`,
-            url: link.url,
-            quality: sourceResult.meta.height ? `${sourceResult.meta.height}p` : void 0,
-            behaviorHints: {
-              bingeGroup: `4khdhub-${link.source}`
-            }
-          }));
+          return extractedLinks.map((link) => format4kHdHubStream(link, sourceResult, isSeries, season, episode));
         }
         return [];
       } catch (err) {

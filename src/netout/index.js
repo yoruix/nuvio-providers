@@ -1,3 +1,5 @@
+import { formatEclipsiaStream } from '../utils/streamFormatter.js';
+
 const RAW_BASE = 'https://raw.githubusercontent.com/Watchout2025/api/refs/heads/main';
 const EVDOMAIN_FILE = `${RAW_BASE}/evdomain.txt`;
 const DEFAULT_EV_DOMAIN = 'https://2zo6sb3myz7fapc.streamnexrano.biz';
@@ -128,9 +130,17 @@ async function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDoma
                 // Keep master playlist URL so audio tracks stay intact; label highest available (1080p/720p)
                 const has1080 = variants.some(v => v.quality === '1080p');
                 const bestQ = has1080 ? '1080p' : '720p';
+                const formatted = formatEclipsiaStream({
+                    provider: 'NetOut',
+                    quality: bestQ,
+                    server: srv.label,
+                    rawText: 'HLS Multi Audio',
+                    epTag: epTag.trim(),
+                    headerMode: 'server'
+                });
                 return [{
-                    name: `NetOut - ${srv.label}`,
-                    title: `${title}${epTag} [${bestQ}]`,
+                    name: formatted.name,
+                    title: formatted.title,
                     url: finalUrl,
                     quality: bestQ,
                     headers: STREAM_HEADERS,
@@ -145,14 +155,24 @@ async function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDoma
                 if (seenQ.has(v.quality)) return false;
                 seenQ.add(v.quality);
                 return true;
-            }).map(v => ({
-                name: `NetOut - ${srv.label}`,
-                title: `${title}${epTag} [${v.quality}]`,
-                url: v.url,
-                quality: v.quality,
-                headers: STREAM_HEADERS,
-                provider: 'netout'
-            }));
+            }).map(v => {
+                const formatted = formatEclipsiaStream({
+                    provider: 'NetOut',
+                    quality: v.quality,
+                    server: srv.label,
+                    rawText: 'HLS',
+                    epTag: epTag.trim(),
+                    headerMode: 'server'
+                });
+                return {
+                    name: formatted.name,
+                    title: formatted.title,
+                    url: v.url,
+                    quality: v.quality,
+                    headers: STREAM_HEADERS,
+                    provider: 'netout'
+                };
+            });
         } catch (e) {
             return [];
         }

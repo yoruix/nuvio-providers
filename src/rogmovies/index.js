@@ -1,4 +1,5 @@
 import cheerio from 'cheerio-without-node-native';
+import { formatEclipsiaStream } from '../utils/streamFormatter.js';
 
 const DOMAINS_URL = 'https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json';
 const FALLBACK_DOMAIN = 'https://rogmovies.hair';
@@ -123,7 +124,7 @@ async function extractHubCloudOrVcloud(url, referer, qualityHint) {
                 else if (href.includes('workers.dev')) server = 'ZipDisk';
                 else if (text.includes('fsl')) server = 'FSL';
                 else if (text.includes('s3')) server = 'S3';
-                out.push({ server, quality, url: href, size });
+                out.push({ server, quality, url: href, size, fileName: header });
             }
         });
         return out;
@@ -250,15 +251,17 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
             return true;
         }).slice(0, 6);
 
-        const results = await Promise.all(uniqueItems.map(it => {
-            if (/nexdrive/i.test(it.href)) return resolveNexdrive(it.href, postUrl, mediaType, episode, it.quality);
-            if (/fastdl/i.test(it.href)) return extractFastdl(it.href, postUrl, it.quality);
-            if (/gdflix|gdlink/i.test(it.href)) return Promise.resolve([{ server: 'GDFlix', quality: it.quality, url: it.href, size: '' }]);
-            return extractHubCloudOrVcloud(it.href, postUrl, it.quality);
+        const results = await Promise.all(uniqueItems.map(async (it) => {
+            let items;
+            if (/nexdrive/i.test(it.href)) items = await resolveNexdrive(it.href, postUrl, mediaType, episode, it.quality);
+            else if (/fastdl/i.test(it.href)) items = await extractFastdl(it.href, postUrl, it.quality);
+            else if (/gdflix|gdlink/i.test(it.href)) items = [{ server: 'GDFlix', quality: it.quality, url: it.href, size: '' }];
+            else items = await extractHubCloudOrVcloud(it.href, postUrl, it.quality);
+            return (items || []).map(r => ({ ...r, ctx: it.ctx }));
         }));
 
         const epTag = mediaType === 'tv' && season != null && episode != null
-            ? ` S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
+            ? `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
             : '';
 
         const seen = new Set();
@@ -266,14 +269,25 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
             if (!r || !r.url || seen.has(r.url)) return false;
             seen.add(r.url);
             return true;
-        }).map(r => ({
-            name: `RogMovies - ${r.server}`,
-            title: `${info.title}${epTag} [${r.quality}]${r.size ? ` (${r.size})` : ''}`,
-            url: r.url,
-            quality: r.quality,
-            size: r.size || undefined,
-            provider: 'rogmovies'
-        }));
+        }).map(r => {
+            const formatted = formatEclipsiaStream({
+                provider: 'RogMovies',
+                quality: r.quality,
+                server: r.server,
+                size: r.size || '',
+                rawText: `${r.fileName || ''} ${r.ctx || ''}`,
+                epTag,
+                headerMode: 'server'
+            });
+            return {
+                name: formatted.name,
+                title: formatted.title,
+                url: r.url,
+                quality: formatted.quality,
+                size: r.size || undefined,
+                provider: 'rogmovies'
+            };
+        });
     } catch (e) {
         console.error('[RogMovies] Error:', e.message);
         return [];

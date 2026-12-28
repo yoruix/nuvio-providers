@@ -81,7 +81,7 @@ export async function hubCloudExtractor(url, referer) {
                 else if (text.includes("fslv2")) label = "HubCloud - FSLv2";
                 else if (text.includes("mega server")) label = "HubCloud - Mega";
                 
-                links.push({ name: label, quality, url: link, size });
+                links.push({ name: label, quality, url: link, size, fileName: header });
             }
         }
         return links;
