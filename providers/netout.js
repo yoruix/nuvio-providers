@@ -1,6 +1,6 @@
 /**
  * netout - Built from src/netout/
- * Generated: 2026-12-28T05:33:54.318Z
+ * Generated: 2026-12-28T05:54:57.154Z
  */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -398,6 +398,12 @@ function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDomain, ti
         if (!m3u8Text.includes("#EXTM3U"))
           return [];
         const hasSeparateAudio = /#EXT-X-MEDIA:[^\n]*TYPE=AUDIO/i.test(m3u8Text);
+        const audioLangMatches = m3u8Text.match(/#EXT-X-MEDIA:[^\n]*TYPE=AUDIO[^\n]*/gi) || [];
+        const audioLangText = audioLangMatches.map((l) => {
+          const nameM = l.match(/NAME="([^"]+)"/i);
+          const langM = l.match(/LANGUAGE="([^"]+)"/i);
+          return `${nameM ? nameM[1] : ""} ${langM ? langM[1] : ""}`;
+        }).join(" ");
         const lines = m3u8Text.split(/\r?\n/);
         const variants = [];
         for (let i = 0; i < lines.length; i++) {
@@ -427,7 +433,7 @@ function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDomain, ti
             provider: "NetOut",
             quality: bestQ,
             server: srv.label,
-            rawText: "HLS Multi Audio",
+            rawText: `HLS Multi Audio ${audioLangText}`,
             epTag: epTag.trim(),
             headerMode: "server"
           });

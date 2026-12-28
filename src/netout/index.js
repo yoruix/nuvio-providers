@@ -106,6 +106,12 @@ async function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDoma
             if (!m3u8Text.includes('#EXTM3U')) return [];
 
             const hasSeparateAudio = /#EXT-X-MEDIA:[^\n]*TYPE=AUDIO/i.test(m3u8Text);
+            const audioLangMatches = m3u8Text.match(/#EXT-X-MEDIA:[^\n]*TYPE=AUDIO[^\n]*/gi) || [];
+            const audioLangText = audioLangMatches.map(l => {
+                const nameM = l.match(/NAME="([^"]+)"/i);
+                const langM = l.match(/LANGUAGE="([^"]+)"/i);
+                return `${nameM ? nameM[1] : ''} ${langM ? langM[1] : ''}`;
+            }).join(' ');
             const lines = m3u8Text.split(/\r?\n/);
             const variants = [];
             for (let i = 0; i < lines.length; i++) {
@@ -134,7 +140,7 @@ async function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDoma
                     provider: 'NetOut',
                     quality: bestQ,
                     server: srv.label,
-                    rawText: 'HLS Multi Audio',
+                    rawText: `HLS Multi Audio ${audioLangText}`,
                     epTag: epTag.trim(),
                     headerMode: 'server'
                 });

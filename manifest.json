@@ -1,6 +1,6 @@
 {
   "name": "Arnav's Repo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "scrapers": [
     {
       "id": "hdplay4u",
@@ -29,7 +29,7 @@
       "id": "netout",
       "name": "NetOut",
       "description": "NetOut multi-server HLS streams",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -50,7 +50,7 @@
       "id": "4khdhub",
       "name": "4KHDHub",
       "description": "4KHDHub direct links",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -227,7 +227,7 @@
       "id": "showbox",
       "name": "ShowBox",
       "description": "ShowBox streaming with multiple quality options and versions",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Arnav",
       "supportedTypes": [
         "movie",

@@ -262,7 +262,8 @@ function extractSourceResults($, el) {
     const sizeMatch = localHtml.match(/([\d.]+ ?[GM]B)/);
     const heightMatch = localHtml.match(/\d{3,}p/);
     const title = $(el).find(".file-title, .episode-file-title").text().trim();
-    const itemText = $(el).text().replace(/\s+/g, " ").trim();
+    const seasonTitle = $(el).closest(".episode-item").find(".episode-title").text().trim();
+    const itemText = `${seasonTitle} ${$(el).text()}`.replace(/\s+/g, " ").trim();
     let height = heightMatch ? parseInt(heightMatch[0]) : 0;
     if (height === 0 && (title.includes("4K") || title.includes("4k") || localHtml.includes("4K") || localHtml.includes("4k"))) {
       height = 2160;

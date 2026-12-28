@@ -250,10 +250,27 @@ function extractFebBoxShare(showboxId, mediaType, seasonNum, episodeNum, uiToken
             const normalizedQuality = getQualityFromName(qualityLabel);
             const sizeVal = sizeText || file.file_size || "";
             const cleanSize = sizeVal && !/^unknown$/i.test(sizeVal) ? sizeVal : "";
-            const rawText = String(file.file_name || "").replace(/[._]+/g, " ");
+            const rawText = String(file.file_name || "").replace(/_/g, " ").replace(/(?<!\d)\./g, " ").replace(/\.(?!\d)/g, " ");
+            const langs = [];
+            const langMap = [
+              ["English", /\b(eng|english)\b/i],
+              ["Hindi", /\b(hin|hindi)\b/i],
+              ["Tamil", /\b(tam|tamil)\b/i],
+              ["Telugu", /\b(tel|telugu)\b/i],
+              ["Japanese", /\b(jap|jpn|japanese)\b/i],
+              ["Korean", /\b(kor|korean)\b/i],
+              ["Spanish", /\b(spa|spanish)\b/i],
+              ["French", /\b(fre|fra|french)\b/i]
+            ];
+            for (const [label, re] of langMap) {
+              if (re.test(rawText)) langs.push(label);
+            }
+            if (langs.length === 0 && /\bdual[\s-]?audio\b/i.test(rawText)) {
+              langs.push("English", "Hindi");
+            }
             const vCodec = /\b(h\s*265|x265|hevc)\b/i.test(rawText) ? "H.265" : /\b(h\s*264|x264|avc)\b/i.test(rawText) ? "H.264" : "";
             const hdr = /\b(dv|dolby\s*vision|dovi)\b/i.test(rawText) ? "DV" : /\bhdr\b/i.test(rawText) ? "HDR" : "";
-            const line1 = [normalizedQuality, "FebBox"].filter(Boolean).join(" • ");
+            const line1 = [normalizedQuality, ...langs, "FebBox"].filter(Boolean).join(" • ");
             const line2 = [hdr, vCodec].filter(Boolean).join(" • ");
             streams.push({
               name: ["ShowBox", normalizedQuality, cleanSize || "FebBox"].filter(Boolean).join(" • "),
