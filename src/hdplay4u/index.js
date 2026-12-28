@@ -57,6 +57,62 @@ async function findKeyViaSearch(info, tmdbId, mediaType) {
     }
 }
 
+const B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function polyfillAtob(str) {
+    const clean = String(str).replace(/[\r\n\s=]/g, '');
+    let out = '';
+    for (let i = 0; i < clean.length; i += 4) {
+        const c1 = B64_CHARS.indexOf(clean[i]);
+        const c2 = B64_CHARS.indexOf(clean[i + 1]);
+        const c3 = i + 2 < clean.length ? B64_CHARS.indexOf(clean[i + 2]) : -1;
+        const c4 = i + 3 < clean.length ? B64_CHARS.indexOf(clean[i + 3]) : -1;
+        if (c1 < 0 || c2 < 0) break;
+        out += String.fromCharCode((c1 << 2) | (c2 >> 4));
+        if (c3 >= 0) out += String.fromCharCode(((c2 & 15) << 4) | (c3 >> 2));
+        if (c4 >= 0) out += String.fromCharCode(((c3 & 3) << 6) | c4);
+    }
+    return out;
+}
+
+function polyfillBtoa(str) {
+    const s = String(str);
+    let out = '';
+    for (let i = 0; i < s.length; i += 3) {
+        const b1 = s.charCodeAt(i) & 0xff;
+        const has2 = i + 1 < s.length;
+        const has3 = i + 2 < s.length;
+        const b2 = has2 ? s.charCodeAt(i + 1) & 0xff : 0;
+        const b3 = has3 ? s.charCodeAt(i + 2) & 0xff : 0;
+        out += B64_CHARS[b1 >> 2];
+        out += B64_CHARS[((b1 & 3) << 4) | (b2 >> 4)];
+        out += has2 ? B64_CHARS[((b2 & 15) << 2) | (b3 >> 6)] : '=';
+        out += has3 ? B64_CHARS[b3 & 63] : '=';
+    }
+    return out;
+}
+
+class PolyfillTextEncoder {
+    encode(str) {
+        const s = unescape(encodeURIComponent(String(str)));
+        const arr = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) arr[i] = s.charCodeAt(i);
+        return arr;
+    }
+}
+
+class PolyfillTextDecoder {
+    decode(bytes) {
+        let s = '';
+        for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+        try {
+            return decodeURIComponent(escape(s));
+        } catch (e) {
+            return s;
+        }
+    }
+}
+
 async function decodePlayData(html, pageUrl) {
     const scripts = [];
     const re = /<script[^>]*>([\s\S]*?)<\/script>/gi;
@@ -73,6 +129,11 @@ async function decodePlayData(html, pageUrl) {
     if (unsealIdx < 0) return null;
     const sUnseal = sUnsealFull.slice(unsealIdx);
 
+    const _atob = typeof atob === 'function' ? atob : polyfillAtob;
+    const _btoa = typeof btoa === 'function' ? btoa : polyfillBtoa;
+    const _TextEncoder = typeof TextEncoder !== 'undefined' ? TextEncoder : PolyfillTextEncoder;
+    const _TextDecoder = typeof TextDecoder !== 'undefined' ? TextDecoder : PolyfillTextDecoder;
+
     const mockWin = {
         __PA_REQUIRE_REFERRER__: false,
         __PA_DEV_OK__: false,
@@ -86,10 +147,10 @@ async function decodePlayData(html, pageUrl) {
             hostname: 'hdplay4u.net'
         },
         navigator: { userAgent: HEADERS['User-Agent'] },
-        atob: typeof atob === 'function' ? atob : (str) => Buffer.from(str, 'base64').toString('binary'),
-        btoa: typeof btoa === 'function' ? btoa : (str) => Buffer.from(str, 'binary').toString('base64'),
-        TextEncoder: typeof TextEncoder !== 'undefined' ? TextEncoder : undefined,
-        TextDecoder: typeof TextDecoder !== 'undefined' ? TextDecoder : undefined,
+        atob: _atob,
+        btoa: _btoa,
+        TextEncoder: _TextEncoder,
+        TextDecoder: _TextDecoder,
         setTimeout: (fn, ms) => setTimeout(fn, Math.min(ms || 0, 5)),
         clearTimeout: typeof clearTimeout === 'function' ? clearTimeout : () => {},
         setInterval: () => 0,
@@ -99,13 +160,17 @@ async function decodePlayData(html, pageUrl) {
     mockWin.self = mockWin;
 
     new Function('window', sPlay)(mockWin);
-    new Function('window', 'self', 'document', 'location', 'navigator', 'setTimeout', sUnseal)(
+    new Function('window', 'self', 'document', 'location', 'navigator', 'setTimeout', 'atob', 'btoa', 'TextEncoder', 'TextDecoder', sUnseal)(
         mockWin,
         mockWin,
         mockWin.document,
         mockWin.location,
         mockWin.navigator,
-        mockWin.setTimeout
+        mockWin.setTimeout,
+        _atob,
+        _btoa,
+        _TextEncoder,
+        _TextDecoder
     );
 
     for (let i = 0; i < 10; i++) {
@@ -177,6 +242,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
                 title: formatted.title,
                 url,
                 quality: quals,
+                type: 'm3u8',
                 headers: HEADERS,
                 provider: 'hdplay4u'
             });
@@ -195,6 +261,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
                 title: formatted.title,
                 url: play.item.video_url,
                 quality: 'Auto',
+                type: 'm3u8',
                 headers: HEADERS,
                 provider: 'hdplay4u'
             });
