@@ -38,7 +38,7 @@ var __async = (__this, __arguments, generator) => {
     step((generator = generator.apply(__this, __arguments)).next());
   });
 };
-var BASE_URL = "https://4khdhub.lol/";
+var BASE_URL = "https://4khdhub.lol";
 var TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c";
 var USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36";
 var DOMAINS_URL = "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json";
@@ -52,7 +52,7 @@ function fetchLatestDomain() {
       const response = yield fetch(DOMAINS_URL);
       const data = yield response.json();
       if (data && data["4khdhub"]) {
-        domainCache.url = data["4khdhub"];
+        domainCache.url = String(data["4khdhub"]).replace(/\/+$/, "");
         domainCache.ts = now;
       }
     } catch (e) {
@@ -64,15 +64,30 @@ function fetchText(_0) {
   return __async(this, arguments, function* (url, options = {}) {
     const retries = options.retries !== void 0 ? options.retries : 2;
     const delay = options.delay !== void 0 ? options.delay : 1e3;
+    const timeoutMs = options.timeout !== void 0 ? options.timeout : 6e3;
     for (let i = 0; i <= retries; i++) {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
       try {
         const response = yield fetch(url, {
           headers: __spreadValues({
             "User-Agent": USER_AGENT
-          }, options.headers)
+          }, options.headers),
+          signal: controller ? controller.signal : void 0
         });
-        return yield response.text();
+        if (timer) clearTimeout(timer);
+        if (!response.ok) {
+          console.log(`[4KHDHub] HTTP ${response.status} for ${url}`);
+          return null;
+        }
+        const text = yield response.text();
+        if (text.includes("Just a moment...")) {
+          console.log(`[4KHDHub] Cloudflare challenge on ${url}`);
+          return null;
+        }
+        return text;
       } catch (err) {
+        if (timer) clearTimeout(timer);
         console.log(`[4KHDHub] Request failed for ${url}: ${err.message}${i < retries ? `, retrying (${i + 1}/${retries})...` : ""}`);
       }
       if (i < retries) {
@@ -184,7 +199,7 @@ function formatBytes(val) {
 var cheerio = require("cheerio-without-node-native");
 function fetchPageUrl(name, year, isSeries) {
   return __async(this, null, function* () {
-    const domain = yield fetchLatestDomain();
+    const domain = (yield fetchLatestDomain()).replace(/\/+$/, "");
     const searchUrl = `${domain}/?s=${encodeURIComponent(name + " " + year)}`;
     console.log(`[4KHDHub] Search Request URL: ${searchUrl}`);
     const html = yield fetchText(searchUrl);
@@ -443,6 +458,7 @@ function format4kHdHubStream(link, sourceResult, isSeries, season, episode) {
     quality: height,
     size: sizeStr || void 0,
     language: language || void 0,
+    provider: "4khdhub",
     behaviorHints: {
       bingeGroup: `4khdhub-${link.source}`
     }
