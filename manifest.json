@@ -198,29 +198,6 @@
       ]
     },
     {
-      "id": "movieblast",
-      "name": "MovieBlast",
-      "description": "Direct links via MovieBlast API with multi-language support",
-      "version": "1.0.0",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/movieblast.js",
-      "enabled": true,
-      "formats": [
-        "mp4",
-        "mkv"
-      ],
-      "logo": "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/Icons/movieblast.png",
-      "contentLanguage": [
-        "te",
-        "hi",
-        "en"
-      ]
-    },
-    {
       "id": "castle",
       "name": "Castle",
       "description": "Multi Lang provider",
@@ -264,27 +241,6 @@
         "mkv"
       ],
       "logo": "https://raw.githubusercontent.com/Arnav-repo/nuvio-providers/main/Assets/Logo-2.png",
-      "contentLanguage": [
-        "en"
-      ]
-    },
-    {
-      "id": "vidlink",
-      "name": "Vidlink",
-      "description": "Vidlink streaming with encrypted TMDB ID support for movies and TV shows",
-      "version": "1.0.1",
-      "author": "Arnav",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/vidlink.js",
-      "enabled": true,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "logo": "https://vidlink.pro/favicon.ico",
       "contentLanguage": [
         "en"
       ]
