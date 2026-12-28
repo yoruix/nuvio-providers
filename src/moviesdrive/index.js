@@ -1,20 +1,23 @@
 import cheerio from 'cheerio-without-node-native';
 import { HEADERS } from './constants.js';
-import { getMainUrl, loadExtractor } from './utils.js';
+import { getMainUrl, loadExtractor, fetchWithTimeout } from './utils.js';
 
 async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
     console.log(`[MoviesDrive] Querying streams for TMDB: ${tmdbId}, Type: ${mediaType}`);
     
-    // 1. Get IMDB ID from TMDB
+    // 1. Get IMDB ID from TMDB and Main URL in parallel
     const tmdbApiKey = "1865f43a0549ca50d341dd9ab8b29f49";
     const tmdbUrl = `https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${tmdbApiKey}&append_to_response=external_ids`;
-    const tmdbRes = await fetch(tmdbUrl, { 
-        headers: { 
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
-            'Accept': 'application/json',
-            'Connection': 'keep-alive'
-        } 
-    });
+    const [tmdbRes, mainUrl] = await Promise.all([
+        fetchWithTimeout(tmdbUrl, { 
+            headers: { 
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
+                'Accept': 'application/json',
+                'Connection': 'keep-alive'
+            } 
+        }, 4500),
+        getMainUrl()
+    ]);
     const tmdbData = await tmdbRes.json();
     const imdbId = tmdbData.external_ids?.imdb_id;
     
@@ -23,12 +26,11 @@ async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
         return [];
     }
 
-    const mainUrl = await getMainUrl();
     const searchUrl = `${mainUrl}/search.php?q=${imdbId}`;
     
     try {
         console.log(`[MoviesDrive] Searching at: ${searchUrl}`);
-        const searchRes = await fetch(searchUrl, { headers: HEADERS });
+        const searchRes = await fetchWithTimeout(searchUrl, { headers: HEADERS }, 4500);
         if (!searchRes.ok) {
             console.error(`[MoviesDrive] Search request failed: ${searchRes.status}`);
             return [];
@@ -61,7 +63,7 @@ async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
         const permalink = match.permalink;
         const href = permalink.startsWith("http") ? permalink : `${mainUrl}${permalink}`;
         
-        const pageRes = await fetch(href, { headers: HEADERS });
+        const pageRes = await fetchWithTimeout(href, { headers: HEADERS }, 4500);
         const pageHtml = await pageRes.text();
         const $ = cheerio.load(pageHtml);
         
@@ -81,35 +83,36 @@ async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
             }));
             allLinks.push(...extractedBatches.flat());
         } else {
-            // TV Series
+            // TV Series - parallelized
             const stag = `Season ${seasonNum}`;
             const sep = `Ep${String(episodeNum).padStart(2, '0')}|Ep${episodeNum}`;
             const entries = $("h5").filter((i, el) => new RegExp(stag, "i").test($(el).text()));
+            const nextHrefs = entries.get().map(entry => $(entry).next().find("a").attr("href")).filter(Boolean);
             
-            for (const entry of entries.get()) {
-                const nextHref = $(entry).next().find("a").attr("href");
-                if (nextHref) {
-                    const epPageRes = await fetch(nextHref, { headers: HEADERS });
+            const tvBatches = await Promise.all(nextHrefs.map(async (nextHref) => {
+                try {
+                    const epPageRes = await fetchWithTimeout(nextHref, { headers: HEADERS }, 4500);
                     const epPageHtml = await epPageRes.text();
                     const $ep = cheerio.load(epPageHtml);
-                    
                     const epEntries = $ep("h5").filter((i, el) => new RegExp(sep, "i").test($ep(el).text()));
+                    const epLinks = [];
                     for (const epEntry of epEntries.get()) {
                         const link1 = $ep(epEntry).next().find("a").attr("href");
                         const link2 = $ep(epEntry).next().next().find("a").attr("href");
-                        const epLinks = [link1, link2].filter(l => !!l);
-                        
-                        for (const epLink of epLinks) {
-                            const streams = await loadExtractor(epLink, nextHref);
-                            allLinks.push(...streams.map(s => ({
-                                ...s,
-                                title: `${tmdbData.title || tmdbData.name} S${seasonNum}E${episodeNum} - ${s.name} [${s.quality}p]`,
-                                provider: "moviesdrive"
-                            })));
-                        }
+                        if (link1) epLinks.push(link1);
+                        if (link2) epLinks.push(link2);
                     }
+                    const streamBatches = await Promise.all([...new Set(epLinks)].map(epLink => loadExtractor(epLink, nextHref)));
+                    return streamBatches.flat().map(s => ({
+                        ...s,
+                        title: `${tmdbData.title || tmdbData.name} S${seasonNum}E${episodeNum} - ${s.name} [${s.quality}p]`,
+                        provider: "moviesdrive"
+                    }));
+                } catch (e) {
+                    return [];
                 }
-            }
+            }));
+            allLinks.push(...tvBatches.flat());
         }
         
         return allLinks;

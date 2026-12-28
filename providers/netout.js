@@ -1,6 +1,6 @@
 /**
  * netout - Built from src/netout/
- * Generated: 2026-12-28T03:32:21.806Z
+ * Generated: 2026-12-28T03:59:30.973Z
  */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -60,7 +60,7 @@ var STREAM_HEADERS = {
 };
 var cachedEvDomain = null;
 var cachedEvAt = 0;
-function fetchWithTimeout(url, options = {}, timeoutMs = 6e3) {
+function fetchWithTimeout(url, options = {}, timeoutMs = 3e3) {
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   return fetch(url, __spreadProps(__spreadValues({}, options), {
@@ -75,7 +75,7 @@ function getEvDomain() {
     if (cachedEvDomain && Date.now() - cachedEvAt < 18e5)
       return cachedEvDomain;
     try {
-      const res = yield fetchWithTimeout(EVDOMAIN_FILE, { headers: { "User-Agent": "Mozilla/5.0" } }, 4e3);
+      const res = yield fetchWithTimeout(EVDOMAIN_FILE, { headers: { "User-Agent": "Mozilla/5.0" } }, 2500);
       if (res.ok) {
         const text = (yield res.text()).trim();
         if (text.startsWith("https://")) {
@@ -106,7 +106,7 @@ function getTmdbTitle(tmdbId, mediaType) {
       const res = yield fetchWithTimeout(
         `https://api.themoviedb.org/3/${endpoint}/${tmdbId}?api_key=${TMDB_API_KEY}`,
         { headers: { Accept: "application/json" } },
-        5e3
+        3e3
       );
       if (!res.ok)
         return mediaType === "tv" ? "TV Show" : "Movie";
@@ -122,14 +122,14 @@ function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDomain, ti
     try {
       let rawUrl = null;
       if (mediaType === "movie") {
-        const res = yield fetchWithTimeout(`${RAW_BASE}/${srv.key}/movie/${tmdbId}`, { headers: { "User-Agent": "Mozilla/5.0" } }, 5e3);
+        const res = yield fetchWithTimeout(`${RAW_BASE}/${srv.key}/movie/${tmdbId}`, { headers: { "User-Agent": "Mozilla/5.0" } }, 3e3);
         if (!res.ok)
           return null;
         rawUrl = (yield res.text()).trim();
       } else {
         if (season == null || episode == null)
           return null;
-        const res = yield fetchWithTimeout(`${RAW_BASE}/${srv.key}/tv/${tmdbId}/S${season}.json`, { headers: { "User-Agent": "Mozilla/5.0" } }, 5e3);
+        const res = yield fetchWithTimeout(`${RAW_BASE}/${srv.key}/tv/${tmdbId}/S${season}.json`, { headers: { "User-Agent": "Mozilla/5.0" } }, 3e3);
         if (!res.ok)
           return null;
         const data = yield res.json();
@@ -144,7 +144,7 @@ function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDomain, ti
       const finalUrl = applyEvDomain(rawUrl, evDomain);
       const epTag = mediaType === "tv" && season != null && episode != null ? ` S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}` : "";
       try {
-        const m3u8Res = yield fetchWithTimeout(finalUrl, { headers: STREAM_HEADERS }, 5e3);
+        const m3u8Res = yield fetchWithTimeout(finalUrl, { headers: STREAM_HEADERS }, 2500);
         if (!m3u8Res.ok)
           return [];
         const m3u8Text = yield m3u8Res.text();

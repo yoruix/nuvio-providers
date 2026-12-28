@@ -106,7 +106,11 @@ async function decodePlayData(html, pageUrl) {
         mockWin.setTimeout
     );
 
-    await new Promise(resolve => setTimeout(resolve, 40));
+    for (let i = 0; i < 10; i++) {
+        const p = mockWin.__PA_PLAY__;
+        if (p && ((Array.isArray(p.streams) && p.streams.some(s => s && s.m3u8_url && s.m3u8_url.startsWith('http'))) || (p.item && p.item.video_url && p.item.video_url.startsWith('http')))) break;
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
     return mockWin.__PA_PLAY__;
 }
 

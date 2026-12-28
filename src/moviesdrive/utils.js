@@ -3,10 +3,21 @@ import { HEADERS, DOMAINS_URL } from './constants.js';
 
 let cachedMainUrl = "";
 
+export function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    return fetch(url, {
+        ...options,
+        signal: controller ? controller.signal : undefined
+    }).finally(() => {
+        if (timer) clearTimeout(timer);
+    });
+}
+
 export async function getMainUrl() {
     if (cachedMainUrl) return cachedMainUrl;
     try {
-        const response = await fetch(DOMAINS_URL, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+        const response = await fetchWithTimeout(DOMAINS_URL, { headers: { 'User-Agent': 'Mozilla/5.0' } }, 3000);
         const data = await response.json();
         cachedMainUrl = data.moviesdrive || "https://new3.moviesdrives.my";
         return cachedMainUrl;
@@ -23,7 +34,7 @@ export function atob(str) {
 export async function hubCloudExtractor(url, referer) {
     try {
         let currentUrl = url.replace("hubcloud.ink", "hubcloud.dad");
-        const pageResponse = await fetch(currentUrl, { headers: { ...HEADERS, Referer: referer } });
+        const pageResponse = await fetchWithTimeout(currentUrl, { headers: { ...HEADERS, Referer: referer } }, 4500);
         let pageData = await pageResponse.text();
         let finalUrl = currentUrl;
         
@@ -44,7 +55,7 @@ export async function hubCloudExtractor(url, referer) {
                     nextHref = `${urlObj.protocol}//${urlObj.hostname}/${nextHref.replace(/^\//, "")}`;
                 }
                 finalUrl = nextHref;
-                const secondResponse = await fetch(finalUrl, { headers: { ...HEADERS, Referer: currentUrl } });
+                const secondResponse = await fetchWithTimeout(finalUrl, { headers: { ...HEADERS, Referer: currentUrl } }, 4500);
                 pageData = await secondResponse.text();
             }
         }

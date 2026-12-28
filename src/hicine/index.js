@@ -7,7 +7,7 @@ const HEADERS = {
     'Accept': 'application/json, text/plain, */*'
 };
 
-function fetchWithTimeout(url, options = {}, timeoutMs = 7000) {
+function fetchWithTimeout(url, options = {}, timeoutMs = 3500) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     return fetch(url, {
@@ -18,7 +18,7 @@ function fetchWithTimeout(url, options = {}, timeoutMs = 7000) {
     });
 }
 
-async function fetchJson(url, timeoutMs = 7000) {
+async function fetchJson(url, timeoutMs = 3500) {
     const res = await fetchWithTimeout(url, { headers: HEADERS }, timeoutMs);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
@@ -27,7 +27,7 @@ async function fetchJson(url, timeoutMs = 7000) {
 async function getTmdbInfo(tmdbId, mediaType) {
     const endpoint = mediaType === 'tv' ? 'tv' : 'movie';
     const url = `https://api.themoviedb.org/3/${endpoint}/${tmdbId}?api_key=${TMDB_API_KEY}&append_to_response=external_ids`;
-    const data = await fetchJson(url, 6000);
+    const data = await fetchJson(url, 3500);
     return {
         title: mediaType === 'tv' ? (data.name || data.original_name) : (data.title || data.original_title),
         year: (mediaType === 'tv' ? data.first_air_date : data.release_date || '').slice(0, 4),
@@ -53,12 +53,12 @@ async function resolveOptionUrl(opt) {
             const goRes = await fetchWithTimeout(`${HICINE_BASE}/hapi/go?k=${encodeURIComponent(opt.k)}`, {
                 headers: HEADERS,
                 redirect: 'manual'
-            }, 6000);
+            }, 3000);
             const loc = goRes.headers.get('location');
             if (loc && loc.startsWith('http')) return loc;
         }
         if (opt.ks) {
-            const st = await fetchJson(`${HICINE_BASE}/hapi/stream?k=${encodeURIComponent(opt.ks)}`, 6000);
+            const st = await fetchJson(`${HICINE_BASE}/hapi/stream?k=${encodeURIComponent(opt.ks)}`, 3000);
             if (st && st.gw && st.t) {
                 return `${st.gw.replace(/\/$/, '')}/?t=${encodeURIComponent(st.t)}`;
             }
@@ -72,7 +72,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
         const info = await getTmdbInfo(tmdbId, mediaType);
         if (!info.title) return [];
 
-        const searchRes = await fetchJson(`${HICINE_BASE}/hapi/search?q=${encodeURIComponent(info.title)}`, 7000);
+        const searchRes = await fetchJson(`${HICINE_BASE}/hapi/search?q=${encodeURIComponent(info.title)}`, 4000);
         const items = searchRes.items || [];
         if (items.length === 0) return [];
 
@@ -93,7 +93,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
         }
         if (!match || !match.id) return [];
 
-        const titleData = await fetchJson(`${HICINE_BASE}/hapi/t?c=${encodeURIComponent(match.id)}`, 7000);
+        const titleData = await fetchJson(`${HICINE_BASE}/hapi/t?c=${encodeURIComponent(match.id)}`, 4000);
         let groups = titleData.groups || [];
         if (mediaType === 'tv' && season != null) {
             const seasonGroups = groups.filter(g => parseSeasonMatches(g, season));
@@ -101,11 +101,11 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
         }
         if (groups.length === 0) return [];
 
-        // Fetch all quality groups concurrently
+        // Fetch top 4 quality groups concurrently
         const groupResults = await Promise.all(
-            groups.slice(0, 6).map(async (group) => {
+            groups.slice(0, 4).map(async (group) => {
                 try {
-                    const gData = await fetchJson(`${HICINE_BASE}/hapi/g?k=${encodeURIComponent(group.k)}`, 7000);
+                    const gData = await fetchJson(`${HICINE_BASE}/hapi/g?k=${encodeURIComponent(group.k)}`, 3500);
                     const gItems = gData.items || [];
                     let targetItem = null;
                     if (mediaType === 'tv' && episode != null) {
@@ -115,10 +115,10 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
                     }
                     if (!targetItem || !targetItem.hosts) return [];
 
-                    const hosts = targetItem.hosts.filter(h => h && h.k).slice(0, 3);
+                    const hosts = targetItem.hosts.filter(h => h && h.k).slice(0, 2);
                     const hostStreams = await Promise.all(hosts.map(async (host) => {
                         try {
-                            const dlData = await fetchJson(`${HICINE_BASE}/hapi/dl?k=${encodeURIComponent(host.k)}`, 7000);
+                            const dlData = await fetchJson(`${HICINE_BASE}/hapi/dl?k=${encodeURIComponent(host.k)}`, 3500);
                             const options = (dlData.options || []).slice(0, 2);
                             const resolved = await Promise.all(options.map(async (opt) => {
                                 const url = await resolveOptionUrl(opt);

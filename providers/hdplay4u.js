@@ -1,6 +1,6 @@
 /**
  * hdplay4u - Built from src/hdplay4u/
- * Generated: 2026-12-28T03:25:23.442Z
+ * Generated: 2026-12-28T04:00:45.912Z
  */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -154,7 +154,12 @@ function decodePlayData(html, pageUrl) {
       mockWin.navigator,
       mockWin.setTimeout
     );
-    yield new Promise((resolve) => setTimeout(resolve, 40));
+    for (let i = 0; i < 10; i++) {
+      const p = mockWin.__PA_PLAY__;
+      if (p && (Array.isArray(p.streams) && p.streams.some((s) => s && s.m3u8_url && s.m3u8_url.startsWith("http")) || p.item && p.item.video_url && p.item.video_url.startsWith("http")))
+        break;
+      yield new Promise((resolve) => setTimeout(resolve, 5));
+    }
     return mockWin.__PA_PLAY__;
   });
 }

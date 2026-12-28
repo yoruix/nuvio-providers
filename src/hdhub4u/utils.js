@@ -139,11 +139,11 @@ export async function fetchAndUpdateDomain() {
     if (response.ok) {
       const data = await response.json();
       if (data && data.HDHUB4u) {
+        domainCacheTimestamp = now;
         const newDomain = data.HDHUB4u;
         if (newDomain !== MAIN_URL) {
           console.log(`[HDHub4u] Updating domain from ${MAIN_URL} to ${newDomain}`);
           updateMainUrl(newDomain);
-          domainCacheTimestamp = now;
         }
       }
     }

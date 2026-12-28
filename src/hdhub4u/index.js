@@ -165,7 +165,10 @@ async function getDownloadLinks(mediaUrl) {
 async function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) {
   console.log(`[HDHub4u] Fetching streams for TMDB ID: ${tmdbId}, Type: ${mediaType}`);
   try {
-    const mediaInfo = await getTMDBDetails(tmdbId, mediaType);
+    const [mediaInfo] = await Promise.all([
+      getTMDBDetails(tmdbId, mediaType),
+      getCurrentDomain()
+    ]);
     console.log(`[HDHub4u] TMDB Info: "${mediaInfo.title}" (${mediaInfo.year || "N/A"})`);
     
     const searchQuery = mediaType === "tv" && season ? `${mediaInfo.title} Season ${season}` : mediaInfo.title;

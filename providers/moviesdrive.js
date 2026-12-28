@@ -1,6 +1,6 @@
 /**
  * moviesdrive - Built from src/moviesdrive/
- * Generated: 2026-12-28T03:15:11.836Z
+ * Generated: 2026-12-28T03:59:30.984Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -78,12 +78,22 @@ var HEADERS = {
 // src/moviesdrive/utils.js
 var import_cheerio_without_node_native = __toESM(require("cheerio-without-node-native"));
 var cachedMainUrl = "";
+function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  return fetch(url, __spreadProps(__spreadValues({}, options), {
+    signal: controller ? controller.signal : void 0
+  })).finally(() => {
+    if (timer)
+      clearTimeout(timer);
+  });
+}
 function getMainUrl() {
   return __async(this, null, function* () {
     if (cachedMainUrl)
       return cachedMainUrl;
     try {
-      const response = yield fetch(DOMAINS_URL, { headers: { "User-Agent": "Mozilla/5.0" } });
+      const response = yield fetchWithTimeout(DOMAINS_URL, { headers: { "User-Agent": "Mozilla/5.0" } }, 3e3);
       const data = yield response.json();
       cachedMainUrl = data.moviesdrive || "https://new3.moviesdrives.my";
       return cachedMainUrl;
@@ -97,7 +107,7 @@ function hubCloudExtractor(url, referer) {
     var _a;
     try {
       let currentUrl = url.replace("hubcloud.ink", "hubcloud.dad");
-      const pageResponse = yield fetch(currentUrl, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer }) });
+      const pageResponse = yield fetchWithTimeout(currentUrl, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer }) }, 4500);
       let pageData = yield pageResponse.text();
       let finalUrl = currentUrl;
       if (!currentUrl.includes("hubcloud.php")) {
@@ -117,7 +127,7 @@ function hubCloudExtractor(url, referer) {
             nextHref = `${urlObj.protocol}//${urlObj.hostname}/${nextHref.replace(/^\//, "")}`;
           }
           finalUrl = nextHref;
-          const secondResponse = yield fetch(finalUrl, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: currentUrl }) });
+          const secondResponse = yield fetchWithTimeout(finalUrl, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: currentUrl }) }, 4500);
           pageData = yield secondResponse.text();
         }
       }
@@ -176,24 +186,26 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
     console.log(`[MoviesDrive] Querying streams for TMDB: ${tmdbId}, Type: ${mediaType}`);
     const tmdbApiKey = "1865f43a0549ca50d341dd9ab8b29f49";
     const tmdbUrl = `https://api.themoviedb.org/3/${mediaType}/${tmdbId}?api_key=${tmdbApiKey}&append_to_response=external_ids`;
-    const tmdbRes = yield fetch(tmdbUrl, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
-        "Accept": "application/json",
-        "Connection": "keep-alive"
-      }
-    });
+    const [tmdbRes, mainUrl] = yield Promise.all([
+      fetchWithTimeout(tmdbUrl, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+          "Accept": "application/json",
+          "Connection": "keep-alive"
+        }
+      }, 4500),
+      getMainUrl()
+    ]);
     const tmdbData = yield tmdbRes.json();
     const imdbId = (_a = tmdbData.external_ids) == null ? void 0 : _a.imdb_id;
     if (!imdbId) {
       console.error("[MoviesDrive] Failed to get IMDB ID");
       return [];
     }
-    const mainUrl = yield getMainUrl();
     const searchUrl = `${mainUrl}/search.php?q=${imdbId}`;
     try {
       console.log(`[MoviesDrive] Searching at: ${searchUrl}`);
-      const searchRes = yield fetch(searchUrl, { headers: HEADERS });
+      const searchRes = yield fetchWithTimeout(searchUrl, { headers: HEADERS }, 4500);
       if (!searchRes.ok) {
         console.error(`[MoviesDrive] Search request failed: ${searchRes.status}`);
         return [];
@@ -218,7 +230,7 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
       }
       const permalink = match.permalink;
       const href = permalink.startsWith("http") ? permalink : `${mainUrl}${permalink}`;
-      const pageRes = yield fetch(href, { headers: HEADERS });
+      const pageRes = yield fetchWithTimeout(href, { headers: HEADERS }, 4500);
       const pageHtml = yield pageRes.text();
       const $ = import_cheerio_without_node_native2.default.load(pageHtml);
       const allLinks = [];
@@ -238,27 +250,32 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
         const stag = `Season ${seasonNum}`;
         const sep = `Ep${String(episodeNum).padStart(2, "0")}|Ep${episodeNum}`;
         const entries = $("h5").filter((i, el) => new RegExp(stag, "i").test($(el).text()));
-        for (const entry of entries.get()) {
-          const nextHref = $(entry).next().find("a").attr("href");
-          if (nextHref) {
-            const epPageRes = yield fetch(nextHref, { headers: HEADERS });
+        const nextHrefs = entries.get().map((entry) => $(entry).next().find("a").attr("href")).filter(Boolean);
+        const tvBatches = yield Promise.all(nextHrefs.map((nextHref) => __async(this, null, function* () {
+          try {
+            const epPageRes = yield fetchWithTimeout(nextHref, { headers: HEADERS }, 4500);
             const epPageHtml = yield epPageRes.text();
             const $ep = import_cheerio_without_node_native2.default.load(epPageHtml);
             const epEntries = $ep("h5").filter((i, el) => new RegExp(sep, "i").test($ep(el).text()));
+            const epLinks = [];
             for (const epEntry of epEntries.get()) {
               const link1 = $ep(epEntry).next().find("a").attr("href");
               const link2 = $ep(epEntry).next().next().find("a").attr("href");
-              const epLinks = [link1, link2].filter((l) => !!l);
-              for (const epLink of epLinks) {
-                const streams = yield loadExtractor(epLink, nextHref);
-                allLinks.push(...streams.map((s) => __spreadProps(__spreadValues({}, s), {
-                  title: `${tmdbData.title || tmdbData.name} S${seasonNum}E${episodeNum} - ${s.name} [${s.quality}p]`,
-                  provider: "moviesdrive"
-                })));
-              }
+              if (link1)
+                epLinks.push(link1);
+              if (link2)
+                epLinks.push(link2);
             }
+            const streamBatches = yield Promise.all([...new Set(epLinks)].map((epLink) => loadExtractor(epLink, nextHref)));
+            return streamBatches.flat().map((s) => __spreadProps(__spreadValues({}, s), {
+              title: `${tmdbData.title || tmdbData.name} S${seasonNum}E${episodeNum} - ${s.name} [${s.quality}p]`,
+              provider: "moviesdrive"
+            }));
+          } catch (e) {
+            return [];
           }
-        }
+        })));
+        allLinks.push(...tvBatches.flat());
       }
       return allLinks;
     } catch (e) {

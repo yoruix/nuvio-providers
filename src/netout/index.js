@@ -18,7 +18,7 @@ const STREAM_HEADERS = {
 let cachedEvDomain = null;
 let cachedEvAt = 0;
 
-function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+function fetchWithTimeout(url, options = {}, timeoutMs = 3000) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     return fetch(url, {
@@ -32,7 +32,7 @@ function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
 async function getEvDomain() {
     if (cachedEvDomain && Date.now() - cachedEvAt < 1800000) return cachedEvDomain;
     try {
-        const res = await fetchWithTimeout(EVDOMAIN_FILE, { headers: { 'User-Agent': 'Mozilla/5.0' } }, 4000);
+        const res = await fetchWithTimeout(EVDOMAIN_FILE, { headers: { 'User-Agent': 'Mozilla/5.0' } }, 2500);
         if (res.ok) {
             const text = (await res.text()).trim();
             if (text.startsWith('https://')) {
@@ -61,7 +61,7 @@ async function getTmdbTitle(tmdbId, mediaType) {
         const res = await fetchWithTimeout(
             `https://api.themoviedb.org/3/${endpoint}/${tmdbId}?api_key=${TMDB_API_KEY}`,
             { headers: { Accept: 'application/json' } },
-            5000
+            3000
         );
         if (!res.ok) return mediaType === 'tv' ? 'TV Show' : 'Movie';
         const data = await res.json();
@@ -75,12 +75,12 @@ async function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDoma
     try {
         let rawUrl = null;
         if (mediaType === 'movie') {
-            const res = await fetchWithTimeout(`${RAW_BASE}/${srv.key}/movie/${tmdbId}`, { headers: { 'User-Agent': 'Mozilla/5.0' } }, 5000);
+            const res = await fetchWithTimeout(`${RAW_BASE}/${srv.key}/movie/${tmdbId}`, { headers: { 'User-Agent': 'Mozilla/5.0' } }, 3000);
             if (!res.ok) return null;
             rawUrl = (await res.text()).trim();
         } else {
             if (season == null || episode == null) return null;
-            const res = await fetchWithTimeout(`${RAW_BASE}/${srv.key}/tv/${tmdbId}/S${season}.json`, { headers: { 'User-Agent': 'Mozilla/5.0' } }, 5000);
+            const res = await fetchWithTimeout(`${RAW_BASE}/${srv.key}/tv/${tmdbId}/S${season}.json`, { headers: { 'User-Agent': 'Mozilla/5.0' } }, 3000);
             if (!res.ok) return null;
             const data = await res.json();
             rawUrl = data && (data[String(episode)] || data[episode]);
@@ -98,7 +98,7 @@ async function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDoma
 
         // Inspect M3U8 master playlist to filter for 1080p & 720p
         try {
-            const m3u8Res = await fetchWithTimeout(finalUrl, { headers: STREAM_HEADERS }, 5000);
+            const m3u8Res = await fetchWithTimeout(finalUrl, { headers: STREAM_HEADERS }, 2500);
             if (!m3u8Res.ok) return [];
             const m3u8Text = await m3u8Res.text();
             if (!m3u8Text.includes('#EXTM3U')) return [];

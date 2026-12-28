@@ -1,6 +1,6 @@
 /**
  * hdhub4u - Built from src/hdhub4u/
- * Generated: 2026-12-28T02:56:53.852Z
+ * Generated: 2026-12-28T03:59:30.990Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -174,11 +174,11 @@ function fetchAndUpdateDomain() {
       if (response.ok) {
         const data = yield response.json();
         if (data && data.HDHUB4u) {
+          domainCacheTimestamp = now;
           const newDomain = data.HDHUB4u;
           if (newDomain !== MAIN_URL) {
             console.log(`[HDHub4u] Updating domain from ${MAIN_URL} to ${newDomain}`);
             updateMainUrl(newDomain);
-            domainCacheTimestamp = now;
           }
         }
       }
@@ -799,7 +799,10 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
   return __async(this, null, function* () {
     console.log(`[HDHub4u] Fetching streams for TMDB ID: ${tmdbId}, Type: ${mediaType}`);
     try {
-      const mediaInfo = yield getTMDBDetails(tmdbId, mediaType);
+      const [mediaInfo] = yield Promise.all([
+        getTMDBDetails(tmdbId, mediaType),
+        getCurrentDomain()
+      ]);
       console.log(`[HDHub4u] TMDB Info: "${mediaInfo.title}" (${mediaInfo.year || "N/A"})`);
       const searchQuery = mediaType === "tv" && season ? `${mediaInfo.title} Season ${season}` : mediaInfo.title;
       const searchResults = yield search(searchQuery);
