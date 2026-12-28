@@ -3,6 +3,50 @@
   "version": "1.0.0",
   "scrapers": [
     {
+      "id": "hdplay4u",
+      "name": "HDPlay4u",
+      "description": "HDPlay4u multi-audio HLS streams (Hindi, English, Tamil, Telugu)",
+      "version": "1.0.0",
+      "author": "Arnav",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/hdplay4u.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=hdplay4u.net&sz=128",
+      "contentLanguage": [
+        "en",
+        "hin",
+        "ta",
+        "te"
+      ]
+    },
+    {
+      "id": "netout",
+      "name": "NetOut",
+      "description": "NetOut multi-server HLS streams",
+      "version": "1.0.0",
+      "author": "Arnav",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/netout.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "logo": "https://netout-app.pages.dev/icons/pwa512.png",
+      "contentLanguage": [
+        "en",
+        "hin"
+      ]
+    },
+    {
       "id": "4khdhub",
       "name": "4KHDHub",
       "description": "4KHDHub direct links",
