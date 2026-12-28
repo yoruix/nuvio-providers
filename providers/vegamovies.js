@@ -1,6 +1,6 @@
 /**
  * vegamovies - Built from src/vegamovies/
- * Generated: 2026-12-28T05:20:47.487Z
+ * Generated: 2026-12-28T05:33:54.272Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -503,14 +503,25 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
           return false;
         seen.add(r.url);
         return true;
-      }).map((r) => ({
-        name: `VegaMovies - ${r.server}`,
-        title: `${info.title}${epTag} [${r.quality}]${r.size ? ` (${r.size})` : ""}`,
-        url: r.url,
-        quality: r.quality,
-        size: r.size || void 0,
-        provider: "vegamovies"
-      }));
+      }).map((r) => {
+        const formatted = formatEclipsiaStream({
+          provider: "VegaMovies",
+          quality: r.quality,
+          server: r.server,
+          size: r.size || "",
+          rawText: `${r.fileName || ""} ${r.ctx || ""} ${match.post_title || ""}`,
+          epTag,
+          headerMode: "server"
+        });
+        return {
+          name: formatted.name,
+          title: formatted.title,
+          url: r.url,
+          quality: formatted.quality,
+          size: r.size || void 0,
+          provider: "vegamovies"
+        };
+      });
     } catch (e) {
       console.error("[VegaMovies] Error:", e.message);
       return [];

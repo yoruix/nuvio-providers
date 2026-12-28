@@ -82,6 +82,10 @@ export function parseReleaseMetadata(rawText = '') {
     if (/\bmulti[\s-]?audio\b/i.test(text)) audioType = 'Multi Audio';
     else if (/\bdual[\s-]?audio\b/i.test(text)) audioType = 'Dual Audio';
 
+    if (languages.length === 0 && audioType === 'Dual Audio') {
+        languages.push('English', 'Hindi');
+    }
+
     // Source / Rip
     let source = '';
     if (/\bblu[\s-]?ray\b|\bbdrip\b|\bbrrip\b/i.test(text)) source = 'Blu-ray';

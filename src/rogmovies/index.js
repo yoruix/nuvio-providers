@@ -413,14 +413,25 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
             if (!r || !r.url || seen.has(r.url)) return false;
             seen.add(r.url);
             return true;
-        }).map(r => ({
-            name: `RogMovies - ${r.server}`,
-            title: `${info.title}${epTag} [${r.quality}]${r.size ? ` (${r.size})` : ''}`,
-            url: r.url,
-            quality: r.quality,
-            size: r.size || undefined,
-            provider: 'rogmovies'
-        }));
+        }).map(r => {
+            const formatted = formatEclipsiaStream({
+                provider: 'RogMovies',
+                quality: r.quality,
+                server: r.server,
+                size: r.size || '',
+                rawText: `${r.fileName || ''} ${r.ctx || ''} ${match.post_title || ''}`,
+                epTag,
+                headerMode: 'server'
+            });
+            return {
+                name: formatted.name,
+                title: formatted.title,
+                url: r.url,
+                quality: formatted.quality,
+                size: r.size || undefined,
+                provider: 'rogmovies'
+            };
+        });
     } catch (e) {
         console.error('[RogMovies] Error:', e.message);
         return [];

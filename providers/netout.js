@@ -1,6 +1,6 @@
 /**
  * netout - Built from src/netout/
- * Generated: 2026-12-28T04:44:00.199Z
+ * Generated: 2026-12-28T05:33:54.318Z
  */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -138,6 +138,9 @@ function parseReleaseMetadata(rawText = "") {
     audioType = "Multi Audio";
   else if (/\bdual[\s-]?audio\b/i.test(text))
     audioType = "Dual Audio";
+  if (languages.length === 0 && audioType === "Dual Audio") {
+    languages.push("English", "Hindi");
+  }
   let source = "";
   if (/\bblu[\s-]?ray\b|\bbdrip\b|\bbrrip\b/i.test(text))
     source = "Blu-ray";

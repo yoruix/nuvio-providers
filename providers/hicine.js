@@ -1,6 +1,6 @@
 /**
  * hicine - Built from src/hicine/
- * Generated: 2026-12-28T04:44:00.185Z
+ * Generated: 2026-12-28T05:33:54.304Z
  */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -138,6 +138,9 @@ function parseReleaseMetadata(rawText = "") {
     audioType = "Multi Audio";
   else if (/\bdual[\s-]?audio\b/i.test(text))
     audioType = "Dual Audio";
+  if (languages.length === 0 && audioType === "Dual Audio") {
+    languages.push("English", "Hindi");
+  }
   let source = "";
   if (/\bblu[\s-]?ray\b|\bbdrip\b|\bbrrip\b/i.test(text))
     source = "Blu-ray";
@@ -428,7 +431,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
                     quality,
                     server: serverLabel,
                     size: sizeStr,
-                    rawText: `${group.title || ""} ${dlData.title || ""} ${opt.name || ""}`,
+                    rawText: `${group.title || ""} ${group.lang || ""} ${group.audio || ""} ${dlData.title || ""} ${opt.name || ""} ${match.title || ""}`,
                     epTag,
                     headerMode: "size"
                   });

@@ -1,6 +1,6 @@
 /**
  * moviesdrive - Built from src/moviesdrive/
- * Generated: 2026-12-28T04:44:00.165Z
+ * Generated: 2026-12-28T05:33:54.283Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -275,6 +275,9 @@ function parseReleaseMetadata(rawText = "") {
     audioType = "Multi Audio";
   else if (/\bdual[\s-]?audio\b/i.test(text))
     audioType = "Dual Audio";
+  if (languages.length === 0 && audioType === "Dual Audio") {
+    languages.push("English", "Hindi");
+  }
   let source = "";
   if (/\bblu[\s-]?ray\b|\bbdrip\b|\bbrrip\b/i.test(text))
     source = "Blu-ray";
@@ -478,6 +481,7 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
       const pageHtml = yield pageRes.text();
       const $ = import_cheerio_without_node_native2.default.load(pageHtml);
       const allLinks = [];
+      const postMetaText = `${match.post_title || ""} ${$("h1, .entry-title").first().text().trim()}`;
       if (mediaType === "movie") {
         const downloadLinks = [...new Set($("h5 > a").map((i, el) => $(el).attr("href")).get())];
         const extractedBatches = yield Promise.all(downloadLinks.map((dLink) => __async(this, null, function* () {
@@ -489,7 +493,7 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
               quality: `${s.quality}p`,
               server: s.name,
               size: s.size || "",
-              rawText: s.fileName || "",
+              rawText: `${s.fileName || ""} ${postMetaText}`,
               headerMode: "server-first"
             });
             return __spreadProps(__spreadValues({}, s), {
@@ -529,7 +533,7 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
                 quality: `${s.quality}p`,
                 server: s.name,
                 size: s.size || "",
-                rawText: s.fileName || "",
+                rawText: `${s.fileName || ""} ${postMetaText}`,
                 epTag,
                 headerMode: "server-first"
               });

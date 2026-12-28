@@ -1,6 +1,6 @@
 /**
  * hdplay4u - Built from src/hdplay4u/
- * Generated: 2026-12-28T05:27:30.653Z
+ * Generated: 2026-12-28T05:33:54.310Z
  */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -138,6 +138,9 @@ function parseReleaseMetadata(rawText = "") {
     audioType = "Multi Audio";
   else if (/\bdual[\s-]?audio\b/i.test(text))
     audioType = "Dual Audio";
+  if (languages.length === 0 && audioType === "Dual Audio") {
+    languages.push("English", "Hindi");
+  }
   let source = "";
   if (/\bblu[\s-]?ray\b|\bbdrip\b|\bbrrip\b/i.test(text))
     source = "Blu-ray";
@@ -511,7 +514,11 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
         if (!url || seen.has(url))
           continue;
         seen.add(url);
-        const langs = Array.isArray(s.languages) && s.languages.length ? s.languages.map((l) => l.name || l.code).filter(Boolean) : [];
+        const langMap = { en: "English", eng: "English", hi: "Hindi", hin: "Hindi", ta: "Tamil", tam: "Tamil", te: "Telugu", tel: "Telugu", ml: "Malayalam", mal: "Malayalam", kn: "Kannada", kan: "Kannada", ja: "Japanese", jpn: "Japanese", ko: "Korean", kor: "Korean", pa: "Punjabi", bn: "Bengali", mr: "Marathi" };
+        const langs = Array.isArray(s.languages) && s.languages.length ? s.languages.map((l) => {
+          const raw = (l.name || l.code || "").trim();
+          return langMap[raw.toLowerCase()] || raw;
+        }).filter(Boolean) : [];
         const quals = Array.isArray(s.qualities) && s.qualities.length ? s.qualities[s.qualities.length - 1].label || "1080p" : "1080p";
         const label = s.label || s.print_name || "HLS";
         const formatted = formatEclipsiaStream({

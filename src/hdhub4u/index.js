@@ -82,7 +82,7 @@ async function getDownloadLinks(mediaUrl) {
       return true;
     });
     
-    return { finalLinks: uniqueFinalLinks, isMovie };
+    return { finalLinks: uniqueFinalLinks, isMovie, pageTitle: $("h1.page-title").text().trim() };
   } else {
     // TV Logic
     const episodeLinksMap = new Map();
@@ -159,7 +159,7 @@ async function getDownloadLinks(mediaUrl) {
         return true;
     });
     
-    return { finalLinks: uniqueFinalLinks, isMovie };
+    return { finalLinks: uniqueFinalLinks, isMovie, pageTitle: $("h1.page-title").text().trim() };
   }
 }
 
@@ -210,7 +210,7 @@ async function getStreams(tmdbId, mediaType = "movie", season = null, episode = 
         quality: qualityStr,
         server: serverName,
         size: sizeStr !== "Unknown" ? sizeStr : "",
-        rawText: `${link.fileName || ""} ${link.source || ""}`,
+        rawText: `${link.fileName || ""} ${link.source || ""} ${result.pageTitle || ""} ${selectedMedia.title || ""}`,
         epTag,
         headerMode: "size"
       });

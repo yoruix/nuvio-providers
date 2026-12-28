@@ -1,6 +1,6 @@
 /**
  * hdhub4u - Built from src/hdhub4u/
- * Generated: 2026-12-28T04:44:00.127Z
+ * Generated: 2026-12-28T05:33:54.237Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -738,6 +738,9 @@ function parseReleaseMetadata(rawText = "") {
     audioType = "Multi Audio";
   else if (/\bdual[\s-]?audio\b/i.test(text))
     audioType = "Dual Audio";
+  if (languages.length === 0 && audioType === "Dual Audio") {
+    languages.push("English", "Hindi");
+  }
   let source = "";
   if (/\bblu[\s-]?ray\b|\bbdrip\b|\bbrrip\b/i.test(text))
     source = "Blu-ray";
@@ -960,7 +963,7 @@ function getDownloadLinks(mediaUrl) {
         seenUrls.add(link.url);
         return true;
       });
-      return { finalLinks: uniqueFinalLinks, isMovie };
+      return { finalLinks: uniqueFinalLinks, isMovie, pageTitle: $("h1.page-title").text().trim() };
     } else {
       const episodeLinksMap = /* @__PURE__ */ new Map();
       const directLinkBlocks = [];
@@ -1035,7 +1038,7 @@ function getDownloadLinks(mediaUrl) {
         seenUrls.add(link.url);
         return true;
       });
-      return { finalLinks: uniqueFinalLinks, isMovie };
+      return { finalLinks: uniqueFinalLinks, isMovie, pageTitle: $("h1.page-title").text().trim() };
     }
   });
 }
@@ -1083,7 +1086,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
           quality: qualityStr,
           server: serverName,
           size: sizeStr !== "Unknown" ? sizeStr : "",
-          rawText: `${link.fileName || ""} ${link.source || ""}`,
+          rawText: `${link.fileName || ""} ${link.source || ""} ${result.pageTitle || ""} ${selectedMedia.title || ""}`,
           epTag,
           headerMode: "size"
         });

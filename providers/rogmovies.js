@@ -1,6 +1,6 @@
 /**
  * rogmovies - Built from src/rogmovies/
- * Generated: 2026-12-28T05:20:47.505Z
+ * Generated: 2026-12-28T05:33:54.294Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -503,14 +503,25 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
           return false;
         seen.add(r.url);
         return true;
-      }).map((r) => ({
-        name: `RogMovies - ${r.server}`,
-        title: `${info.title}${epTag} [${r.quality}]${r.size ? ` (${r.size})` : ""}`,
-        url: r.url,
-        quality: r.quality,
-        size: r.size || void 0,
-        provider: "rogmovies"
-      }));
+      }).map((r) => {
+        const formatted = formatEclipsiaStream({
+          provider: "RogMovies",
+          quality: r.quality,
+          server: r.server,
+          size: r.size || "",
+          rawText: `${r.fileName || ""} ${r.ctx || ""} ${match.post_title || ""}`,
+          epTag,
+          headerMode: "server"
+        });
+        return {
+          name: formatted.name,
+          title: formatted.title,
+          url: r.url,
+          quality: formatted.quality,
+          size: r.size || void 0,
+          provider: "rogmovies"
+        };
+      });
     } catch (e) {
       console.error("[RogMovies] Error:", e.message);
       return [];

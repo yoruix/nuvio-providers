@@ -70,6 +70,8 @@ async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
         
         const allLinks = [];
         
+        const postMetaText = `${match.post_title || ""} ${$("h1, .entry-title").first().text().trim()}`;
+
         if (mediaType === 'movie') {
             const downloadLinks = [...new Set($("h5 > a").map((i, el) => $(el).attr("href")).get())];
             const extractedBatches = await Promise.all(downloadLinks.map(async (dLink) => {
@@ -81,7 +83,7 @@ async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
                         quality: `${s.quality}p`,
                         server: s.name,
                         size: s.size || "",
-                        rawText: s.fileName || "",
+                        rawText: `${s.fileName || ""} ${postMetaText}`,
                         headerMode: "server-first"
                     });
                     return {
@@ -122,7 +124,7 @@ async function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
                             quality: `${s.quality}p`,
                             server: s.name,
                             size: s.size || "",
-                            rawText: s.fileName || "",
+                            rawText: `${s.fileName || ""} ${postMetaText}`,
                             epTag,
                             headerMode: "server-first"
                         });

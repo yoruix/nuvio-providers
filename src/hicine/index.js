@@ -134,7 +134,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
                                     quality,
                                     server: serverLabel,
                                     size: sizeStr,
-                                    rawText: `${group.title || ''} ${dlData.title || ''} ${opt.name || ''}`,
+                                    rawText: `${group.title || ''} ${group.lang || ''} ${group.audio || ''} ${dlData.title || ''} ${opt.name || ''} ${match.title || ''}`,
                                     epTag,
                                     headerMode: 'size'
                                 });

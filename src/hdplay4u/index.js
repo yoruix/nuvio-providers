@@ -225,8 +225,12 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
             if (!url || seen.has(url)) continue;
             seen.add(url);
 
+            const langMap = { en: 'English', eng: 'English', hi: 'Hindi', hin: 'Hindi', ta: 'Tamil', tam: 'Tamil', te: 'Telugu', tel: 'Telugu', ml: 'Malayalam', mal: 'Malayalam', kn: 'Kannada', kan: 'Kannada', ja: 'Japanese', jpn: 'Japanese', ko: 'Korean', kor: 'Korean', pa: 'Punjabi', bn: 'Bengali', mr: 'Marathi' };
             const langs = Array.isArray(s.languages) && s.languages.length
-                ? s.languages.map(l => l.name || l.code).filter(Boolean)
+                ? s.languages.map(l => {
+                    const raw = (l.name || l.code || '').trim();
+                    return langMap[raw.toLowerCase()] || raw;
+                }).filter(Boolean)
                 : [];
             const quals = Array.isArray(s.qualities) && s.qualities.length
                 ? s.qualities[s.qualities.length - 1].label || '1080p'

@@ -262,6 +262,7 @@ function extractSourceResults($, el) {
     const sizeMatch = localHtml.match(/([\d.]+ ?[GM]B)/);
     const heightMatch = localHtml.match(/\d{3,}p/);
     const title = $(el).find(".file-title, .episode-file-title").text().trim();
+    const itemText = $(el).text().replace(/\s+/g, " ").trim();
     let height = heightMatch ? parseInt(heightMatch[0]) : 0;
     if (height === 0 && (title.includes("4K") || title.includes("4k") || localHtml.includes("4K") || localHtml.includes("4k"))) {
       height = 2160;
@@ -269,7 +270,8 @@ function extractSourceResults($, el) {
     const meta = {
       bytes: sizeMatch ? parseBytes(sizeMatch[1]) : 0,
       height,
-      title
+      title,
+      itemText
     };
     const hubCloudLink = $(el).find("a").filter((_, a) => {
       const text = $(a).text();
@@ -369,7 +371,7 @@ function format4kHdHubStream(link, sourceResult, isSeries, season, episode) {
   else if (/^HubCloud 10Gbps$/i.test(server)) server = "10Gbps";
   else if (/^ZipDisk Server$/i.test(server)) server = "ZipDisk";
 
-  const rawText = `${sourceResult.meta.title || ""} ${link.meta.title || ""}`.replace(/[._]+/g, " ");
+  const rawText = `${sourceResult.meta.itemText || ""} ${sourceResult.meta.title || ""} ${link.meta.title || ""}`.replace(/_/g, " ").replace(/(?<!\d)\./g, " ").replace(/\.(?!\d)/g, " ");
   const langs = [];
   const langMap = [
     ["English", /\b(eng|english)\b/i],
@@ -378,11 +380,19 @@ function format4kHdHubStream(link, sourceResult, isSeries, season, episode) {
     ["Telugu", /\b(tel|telugu)\b/i],
     ["Malayalam", /\b(mal|malayalam)\b/i],
     ["Kannada", /\b(kan|kannada)\b/i],
+    ["Punjabi", /\b(pun|punjabi)\b/i],
+    ["Bengali", /\b(ben|bengali)\b/i],
+    ["Marathi", /\b(mar|marathi)\b/i],
     ["Japanese", /\b(jap|jpn|japanese)\b/i],
-    ["Korean", /\b(kor|korean)\b/i]
+    ["Korean", /\b(kor|korean)\b/i],
+    ["Spanish", /\b(spa|spanish)\b/i],
+    ["French", /\b(fre|fra|french)\b/i]
   ];
   for (const [label, re] of langMap) {
     if (re.test(rawText)) langs.push(label);
+  }
+  if (langs.length === 0 && /\bdual[\s-]?audio\b/i.test(rawText)) {
+    langs.push("English", "Hindi");
   }
 
   let rip = "";
