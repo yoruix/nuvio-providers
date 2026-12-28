@@ -146,8 +146,7 @@
       "enabled": true,
       "formats": [
         "mkv",
-        "mp4",
-        "m3u8"
+        "mp4"
       ],
       "logo": "https://www.google.com/s2/favicons?domain=vegamoviez.im&sz=128",
       "contentLanguage": [
@@ -169,8 +168,7 @@
       "enabled": true,
       "formats": [
         "mkv",
-        "mp4",
-        "m3u8"
+        "mp4"
       ],
       "logo": "https://www.google.com/s2/favicons?domain=rogmovies.hair&sz=128",
       "contentLanguage": [
