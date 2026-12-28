@@ -1,6 +1,6 @@
 /**
  * netout - Built from src/netout/
- * Generated: 2026-12-28T03:25:23.466Z
+ * Generated: 2026-12-28T03:32:21.806Z
  */
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -143,16 +143,68 @@ function fetchServerStream(srv, tmdbId, mediaType, season, episode, evDomain, ti
       }
       const finalUrl = applyEvDomain(rawUrl, evDomain);
       const epTag = mediaType === "tv" && season != null && episode != null ? ` S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}` : "";
-      return {
-        name: `NetOut - ${srv.label}`,
-        title: `${title}${epTag}`,
-        url: finalUrl,
-        quality: "Auto",
-        headers: STREAM_HEADERS,
-        provider: "netout"
-      };
+      try {
+        const m3u8Res = yield fetchWithTimeout(finalUrl, { headers: STREAM_HEADERS }, 5e3);
+        if (!m3u8Res.ok)
+          return [];
+        const m3u8Text = yield m3u8Res.text();
+        if (!m3u8Text.includes("#EXTM3U"))
+          return [];
+        const hasSeparateAudio = /#EXT-X-MEDIA:[^\n]*TYPE=AUDIO/i.test(m3u8Text);
+        const lines = m3u8Text.split(/\r?\n/);
+        const variants = [];
+        for (let i = 0; i < lines.length; i++) {
+          if (lines[i].startsWith("#EXT-X-STREAM-INF:")) {
+            const resMatch = lines[i].match(/RESOLUTION=\d+x(\d+)/i);
+            const height = resMatch ? parseInt(resMatch[1], 10) : 0;
+            const uri = (lines[i + 1] || "").trim();
+            if (!uri || uri.startsWith("#"))
+              continue;
+            let qLabel = null;
+            if (height === 1080 || height >= 1e3 && height < 1440 || !height && /1080p/i.test(uri))
+              qLabel = "1080p";
+            else if (height === 720 || height >= 700 && height < 1e3 || !height && /720p/i.test(uri))
+              qLabel = "720p";
+            if (qLabel) {
+              const resolvedUri = uri.startsWith("http") ? uri : new URL(uri, finalUrl).href;
+              variants.push({ quality: qLabel, url: resolvedUri });
+            }
+          }
+        }
+        if (variants.length === 0)
+          return [];
+        if (hasSeparateAudio) {
+          const has1080 = variants.some((v) => v.quality === "1080p");
+          const bestQ = has1080 ? "1080p" : "720p";
+          return [{
+            name: `NetOut - ${srv.label}`,
+            title: `${title}${epTag} [${bestQ}]`,
+            url: finalUrl,
+            quality: bestQ,
+            headers: STREAM_HEADERS,
+            provider: "netout"
+          }];
+        }
+        variants.sort((a, b) => (a.quality === "1080p" ? -1 : 1) - (b.quality === "1080p" ? -1 : 1));
+        const seenQ = /* @__PURE__ */ new Set();
+        return variants.filter((v) => {
+          if (seenQ.has(v.quality))
+            return false;
+          seenQ.add(v.quality);
+          return true;
+        }).map((v) => ({
+          name: `NetOut - ${srv.label}`,
+          title: `${title}${epTag} [${v.quality}]`,
+          url: v.url,
+          quality: v.quality,
+          headers: STREAM_HEADERS,
+          provider: "netout"
+        }));
+      } catch (e) {
+        return [];
+      }
     } catch (e) {
-      return null;
+      return [];
     }
   });
 }
@@ -167,7 +219,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
         SERVERS.map((srv) => fetchServerStream(srv, tmdbId, mediaType, season, episode, evDomain, title))
       );
       const seen = /* @__PURE__ */ new Set();
-      return results.filter((s) => {
+      return results.flat().filter((s) => {
         if (!s || !s.url || seen.has(s.url))
           return false;
         seen.add(s.url);
