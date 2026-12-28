@@ -411,6 +411,7 @@ function processVideoResponse(videoData, mediaInfo, seasonNum, episodeNum, resol
   const epTag = seasonNum && episodeNum
     ? `S${String(seasonNum).padStart(2, "0")}E${String(episodeNum).padStart(2, "0")}`
     : "";
+  const cleanLang = (languageInfo || "").replace(/[\[\]]/g, "").trim();
   const quality = resolutionToQuality(resolution);
   if (data.videos && Array.isArray(data.videos)) {
     for (const video of data.videos) {
@@ -418,8 +419,8 @@ function processVideoResponse(videoData, mediaInfo, seasonNum, episodeNum, resol
       videoQuality = videoQuality.replace(/^(SD|HD|FHD)\s+/i, "");
       const sizeStr = formatSize(video.size);
       const cleanSize = sizeStr && sizeStr !== "Unknown" ? sizeStr : "";
-      const nameParts = ["Castle", videoQuality, cleanSize || languageInfo].filter(Boolean);
-      const line1 = [videoQuality, languageInfo, epTag].filter(Boolean).join(" • ");
+      const nameParts = ["Castle", videoQuality, cleanSize || cleanLang].filter(Boolean);
+      const line1 = [videoQuality, cleanLang, cleanSize, epTag].filter(Boolean).join(" • ");
       streams.push({
         name: nameParts.join(" • "),
         title: line1,
@@ -434,8 +435,8 @@ function processVideoResponse(videoData, mediaInfo, seasonNum, episodeNum, resol
   } else {
     const sizeStr = formatSize(data.size);
     const cleanSize = sizeStr && sizeStr !== "Unknown" ? sizeStr : "";
-    const nameParts = ["Castle", quality, cleanSize || languageInfo].filter(Boolean);
-    const line1 = [quality, languageInfo, epTag].filter(Boolean).join(" • ");
+    const nameParts = ["Castle", quality, cleanSize || cleanLang].filter(Boolean);
+    const line1 = [quality, cleanLang, cleanSize, epTag].filter(Boolean).join(" • ");
     streams.push({
       name: nameParts.join(" • "),
       title: line1,

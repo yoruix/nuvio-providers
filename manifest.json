@@ -1,6 +1,6 @@
 {
   "name": "Arnav's Repo",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "scrapers": [
     {
       "id": "hdplay4u",
@@ -201,7 +201,7 @@
       "id": "castle",
       "name": "Castle",
       "description": "Multi Lang provider",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
