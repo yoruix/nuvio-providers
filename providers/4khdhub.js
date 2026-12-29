@@ -958,25 +958,9 @@ function getStreams(tmdbId, mediaType, season, episode) {
     });
   }
 
-  function verifyWorkerRow(row) {
-    var lowUrl = row.url.toLowerCase();
-    if (/\.(?:zip|rar|7z|tar|gz)(?:$|\?)/i.test(lowUrl)) return Promise.resolve(null);
-    if (rt.blocking) return Promise.resolve(row);
-    if (lowUrl.indexOf("workers.dev") === -1 && lowUrl.indexOf("googleusercontent.com") === -1) {
-      return Promise.resolve(row);
-    }
-    return request(row.url, {
-      method: "GET",
-      headers: { "User-Agent": MOBILE_UA, "Range": "bytes=0-0" }
-    }, 3000).then(function (res) {
-      if (!res) return row;
-      cancelBody(res);
-      var ct = getHeader(res, "content-type").toLowerCase();
-      if (res.status >= 400 || ct.indexOf("text/html") !== -1 || ct.indexOf("application/json") !== -1 || ct.indexOf("application/zip") !== -1) {
-        return null;
-      }
-      return row;
-    });
+  function isPlayableUrl(row) {
+    if (!row || !row.url) return false;
+    return !/\.(?:zip|rar|7z|tar|gz)(?:$|\?)/i.test(row.url);
   }
 
   function serverRank(server) {
@@ -991,24 +975,22 @@ function getStreams(tmdbId, mediaType, season, episode) {
   function finalize(rows, isTv) {
     var seen = {};
     var unique = rows.filter(function (row) {
-      if (!row || !row.url || seen["$" + row.url]) return false;
+      if (!isPlayableUrl(row) || seen["$" + row.url]) return false;
       seen["$" + row.url] = true;
       return true;
     });
 
-    return runAll(unique, verifyWorkerRow).then(function (checked) {
-      var alive = checked.filter(Boolean);
-      alive.sort(function (a, b) {
-        var resDiff = (parseInt(b.resolution, 10) || 0) - (parseInt(a.resolution, 10) || 0);
-        if (resDiff !== 0) return resDiff;
-        var sDiff = serverRank(a.server) - serverRank(b.server);
-        if (sDiff !== 0) return sDiff;
-        return (b.bytes || 0) - (a.bytes || 0);
-      });
-      return alive.map(function (row) {
-        return formatStreamCard(row, runtimeMinutes, isTv, season, episode);
-      });
+    unique.sort(function (a, b) {
+      var resDiff = (parseInt(b.resolution, 10) || 0) - (parseInt(a.resolution, 10) || 0);
+      if (resDiff !== 0) return resDiff;
+      var sDiff = serverRank(a.server) - serverRank(b.server);
+      if (sDiff !== 0) return sDiff;
+      return (b.bytes || 0) - (a.bytes || 0);
     });
+
+    return Promise.resolve(unique.map(function (row) {
+      return formatStreamCard(row, runtimeMinutes, isTv, season, episode);
+    }));
   }
 
   try {
