@@ -19,9 +19,9 @@ function pad2(n) {
 
 function fetchText(url, options) {
   options = options || {};
-  var retries = options.retries !== undefined ? options.retries : 2;
-  var delay = options.delay !== undefined ? options.delay : 1000;
-  var timeoutMs = options.timeout !== undefined ? options.timeout : 12000;
+  var retries = options.retries !== undefined ? options.retries : 1;
+  var delay = options.delay !== undefined ? options.delay : 300;
+  var timeoutMs = options.timeout !== undefined ? options.timeout : 6000;
 
   function attempt(i) {
     var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -176,7 +176,7 @@ function levenshteinDistance(s, t) {
 function parseBytes(val) {
   if (typeof val === "number") return val;
   if (!val) return 0;
-  var match = String(val).match(/^([0-9.]+)\s*([a-zA-Z]+)$/);
+  var match = String(val).trim().match(/([0-9]+(?:\.[0-9]+)?)\s*([kKmMgGtT][bB]?)/);
   if (!match) return 0;
   var num = parseFloat(match[1]);
   var unit = match[2].toLowerCase();
@@ -208,57 +208,94 @@ function replaceNonDecimalDots(str) {
 // Core Logic
 // -----------------------------------------------------------------------------
 
-function fetchPageUrl(name, year, isSeries) {
-  return fetchLatestDomain().then(function (latest) {
-    var domain = latest.replace(/\/+$/, "");
-    var searchUrl = domain + "/?s=" + encodeURIComponent(name + " " + year);
-    console.log("[4KHDHub] Search Request URL: " + searchUrl);
+function normalizeSearchTitle(str) {
+  return String(str || "")
+    .replace(/\[.*?]/g, " ")
+    .toLowerCase()
+    .replace(/[:\-_]+/g, " ")
+    .replace(/[^a-z0-9\s]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
-    return fetchText(searchUrl).then(function (html) {
-      if (!html) {
-        console.log("[4KHDHub] Search failed: No HTML response");
-        return null;
-      }
+function resolveAbsUrl(href, baseUrl) {
+  if (!href) return "";
+  if (/^https?:\/\//i.test(href)) return href;
+  var m = String(baseUrl || "").match(/^(https?:\/\/[^\/]+)/i);
+  var origin = m ? m[1] : BASE_URL;
+  return origin + (href.charAt(0) === "/" ? "" : "/") + href;
+}
 
-      var $ = cheerio.load(html);
-      var targetType = isSeries ? "Series" : "Movies";
-      console.log("[4KHDHub] Parsing search results for type: " + targetType);
+function findMatchingCard(html, domain, name, year, isSeries) {
+  var $ = cheerio.load(html);
+  var targetType = isSeries ? "Series" : "Movies";
+  var normTarget = normalizeSearchTitle(name);
+  var targetWords = normTarget.split(" ").filter(function (w) { return w.length > 1; });
+  console.log("[4KHDHub] Parsing search results for type: " + targetType);
 
-      var matchingCards = $(".movie-card")
-        .filter(function (_i, el) {
-          return $(el).find('.movie-card-format:contains("' + targetType + '")').length > 0;
-        })
-        .filter(function (_i, el) {
-          var metaText = $(el).find(".movie-card-meta").text();
-          var movieCardYear = parseInt(metaText.trim(), 10);
-          var yearMatch = !isNaN(movieCardYear) && Math.abs(movieCardYear - year) <= 1;
-          if (!yearMatch) {
-            console.log("[4KHDHub] Skip: Year mismatch (" + movieCardYear + " vs " + year + ") - " + $(el).find(".movie-card-title").text().trim());
-          }
-          return yearMatch;
-        })
-        .filter(function (_i, el) {
-          var movieCardTitle = $(el).find(".movie-card-title").text().replace(/\[.*?]/g, "").trim();
-          var distance = levenshteinDistance(movieCardTitle.toLowerCase(), name.toLowerCase());
-          var match = distance < 5;
-          console.log('[4KHDHub] Checking: "' + movieCardTitle + '" (Dist: ' + distance + ') vs "' + name + '"');
-          return match;
-        })
-        .map(function (_i, el) {
-          var href = $(el).attr("href");
-          if (href && href.indexOf("http") !== 0) {
-            href = domain + (href.indexOf("/") === 0 ? "" : "/") + href;
-          }
-          return href;
-        })
-        .get();
+  var candidates = [];
+  $(".movie-card").each(function (_i, el) {
+    if ($(el).find('.movie-card-format:contains("' + targetType + '")').length === 0) return;
 
-      if (matchingCards.length === 0) {
-        console.log("[4KHDHub] No matching cards found after filtering");
-      } else {
-        console.log("[4KHDHub] Found " + matchingCards.length + " matching cards");
-      }
-      return matchingCards.length > 0 ? matchingCards[0] : null;
+    var metaText = $(el).find(".movie-card-meta").text();
+    var yearMatchExec = metaText.match(/\b(19|20)\d{2}\b/);
+    var movieCardYear = yearMatchExec ? parseInt(yearMatchExec[0], 10) : NaN;
+    var rawCardTitle = $(el).find(".movie-card-title").text().replace(/\[.*?]/g, "").trim();
+    var normCard = normalizeSearchTitle(rawCardTitle);
+    var distance = levenshteinDistance(normCard, normTarget);
+
+    var yearOk = !year || isNaN(movieCardYear) ? !year : Math.abs(movieCardYear - year) <= 1;
+    if (!yearOk) {
+      console.log("[4KHDHub] Skip: Year mismatch (" + movieCardYear + " vs " + year + ") - " + rawCardTitle);
+      return;
+    }
+
+    var allWordsMatch = targetWords.length > 0 && targetWords.every(function (w) {
+      return normCard.indexOf(w) !== -1;
+    });
+    var prefixMatch = normTarget.length > 0 && normCard.indexOf(normTarget) === 0;
+    var isMatch = distance < 5 || prefixMatch || (allWordsMatch && distance <= 20);
+    console.log('[4KHDHub] Checking: "' + rawCardTitle + '" (Dist: ' + distance + ', Prefix: ' + prefixMatch + ') vs "' + name + '"');
+    if (!isMatch) return;
+
+    var href = $(el).attr("href");
+    if (!href) return;
+    candidates.push({
+      href: resolveAbsUrl(href, domain),
+      distance: distance,
+      exact: normCard === normTarget ? 0 : (prefixMatch ? 1 : 2)
+    });
+  });
+
+  if (candidates.length === 0) {
+    console.log("[4KHDHub] No matching cards found after filtering");
+    return null;
+  }
+
+  candidates.sort(function (a, b) {
+    if (a.exact !== b.exact) return a.exact - b.exact;
+    return a.distance - b.distance;
+  });
+  console.log("[4KHDHub] Found " + candidates.length + " matching cards");
+  return candidates[0].href;
+}
+
+function fetchPageUrl(domain, name, year, isSeries) {
+  var base = String(domain || BASE_URL).replace(/\/+$/, "");
+  var qWithYear = year ? (name + " " + year) : name;
+  var searchUrl = base + "/?s=" + encodeURIComponent(qWithYear);
+  console.log("[4KHDHub] Search Request URL: " + searchUrl);
+
+  return fetchText(searchUrl, { timeout: 6000, retries: 1 }).then(function (html) {
+    var matched = html ? findMatchingCard(html, base, name, year, isSeries) : null;
+    if (matched) return matched;
+    if (!year) return null;
+
+    var fallbackUrl = base + "/?s=" + encodeURIComponent(name);
+    console.log("[4KHDHub] Fallback Search URL: " + fallbackUrl);
+    return fetchText(fallbackUrl, { timeout: 6000, retries: 1 }).then(function (fbHtml) {
+      if (!fbHtml) return null;
+      return findMatchingCard(fbHtml, base, name, year, isSeries);
     });
   });
 }
@@ -352,19 +389,37 @@ function extractSourceResults($, el) {
 
 function extractHubCloud(hubCloudUrl, baseMeta) {
   if (!hubCloudUrl) return Promise.resolve([]);
+  var currentUrl = String(hubCloudUrl).replace("hubcloud.ink", "hubcloud.dad");
 
-  return fetchText(hubCloudUrl, { headers: { Referer: hubCloudUrl } }).then(function (redirectHtml) {
+  return fetchText(currentUrl, { headers: { Referer: currentUrl }, timeout: 5500, retries: 1 }).then(function (redirectHtml) {
     if (!redirectHtml) return [];
-    var redirectUrlMatch = redirectHtml.match(/var url ?= ?'(.*?)'/);
-    if (!redirectUrlMatch) return [];
 
-    var finalLinksUrl = redirectUrlMatch[1];
-    return fetchText(finalLinksUrl, { headers: { Referer: hubCloudUrl } }).then(function (linksHtml) {
+    var nextHref = "";
+    if (currentUrl.indexOf("hubcloud.php") === -1) {
+      var $first = cheerio.load(redirectHtml);
+      nextHref = $first("#download").attr("href") || "";
+      if (!nextHref) {
+        var redirectUrlMatch = redirectHtml.match(/var\s+url\s*=\s*['"]([^'"]+)['"]/);
+        if (redirectUrlMatch) nextHref = redirectUrlMatch[1];
+      }
+      if (!nextHref) {
+        nextHref = $first('a[href*="hubcloud.php"]').attr("href") || "";
+      }
+      if (!nextHref) return [];
+      nextHref = resolveAbsUrl(nextHref.trim(), currentUrl);
+    }
+
+    var linksPromise = currentUrl.indexOf("hubcloud.php") !== -1
+      ? Promise.resolve(redirectHtml)
+      : fetchText(nextHref, { headers: { Referer: currentUrl }, timeout: 5500, retries: 1 });
+
+    return linksPromise.then(function (linksHtml) {
       if (!linksHtml) return [];
       var $ = cheerio.load(linksHtml);
       var results = [];
-      var sizeText = $("#size").text();
-      var titleText = $("title").text().trim();
+      var sizeText = $("#size").text().trim();
+      var headerText = $("div.card-header").text().trim();
+      var titleText = headerText || $("title").text().trim();
 
       var currentMeta = Object.assign({}, baseMeta, {
         bytes: parseBytes(sizeText) || baseMeta.bytes,
@@ -374,36 +429,30 @@ function extractHubCloud(hubCloudUrl, baseMeta) {
       $("a").each(function (_i, el) {
         var text = $(el).text().trim();
         var href = $(el).attr("href");
-        if (!href) return;
+        if (!href || !/^https?:\/\//i.test(href)) return;
 
-        if (text.indexOf("10Gbps") !== -1 || text.indexOf("PixelServer") !== -1 || href.indexOf("hubcloud.cx") !== -1) {
+        var lowHref = href.toLowerCase();
+        var lowText = text.toLowerCase();
+
+        if (lowHref.indexOf("r2.cloudflarestorage.com") !== -1 || lowText.indexOf("fslv2") !== -1 || lowText.indexOf("fsl v2") !== -1) {
+          results.push({ source: "FSLv2", url: href, meta: currentMeta, priority: 1 });
+        } else if (lowText.indexOf("10gbps") !== -1 || lowText.indexOf("pixelserver") !== -1 || lowHref.indexOf("hubcloud.cx") !== -1 || lowHref.indexOf("pixeldrain") !== -1) {
           var streamUrl = href;
-          if (text.indexOf("PixelServer") !== -1 && href.indexOf("/u/") !== -1) {
+          if ((lowText.indexOf("pixelserver") !== -1 || lowHref.indexOf("pixeldrain") !== -1) && href.indexOf("/u/") !== -1) {
             streamUrl = href.replace("/u/", "/api/file/");
           }
           results.push({
-            source: "HubCloud 10Gbps",
+            source: lowHref.indexOf("pixeldrain") !== -1 ? "PixelDrain" : "HubCloud 10Gbps",
             url: streamUrl,
-            meta: currentMeta
+            meta: currentMeta,
+            priority: 2
           });
-        } else if (text.indexOf("Download File") !== -1 || href.indexOf("r2.dev") !== -1) {
-          results.push({
-            source: "Direct R2",
-            url: href,
-            meta: currentMeta
-          });
-        } else if (text.indexOf("ZipDisk") !== -1 || href.indexOf("workers.dev") !== -1) {
-          results.push({
-            source: "ZipDisk Server",
-            url: href,
-            meta: currentMeta
-          });
-        } else if (text.indexOf("FSL") !== -1) {
-          results.push({
-            source: "FSL",
-            url: href,
-            meta: currentMeta
-          });
+        } else if (lowText.indexOf("download file") !== -1 || lowHref.indexOf("r2.dev") !== -1) {
+          results.push({ source: "Direct R2", url: href, meta: currentMeta, priority: 1 });
+        } else if (lowText.indexOf("fsl") !== -1) {
+          results.push({ source: "FSL", url: href, meta: currentMeta, priority: 2 });
+        } else if (lowText.indexOf("zipdisk") !== -1 || lowHref.indexOf("workers.dev") !== -1) {
+          results.push({ source: "ZipDisk Server", url: href, meta: currentMeta, priority: 3 });
         }
       });
 
@@ -504,7 +553,9 @@ function format4kHdHubStream(link, sourceResult, isSeries, season, episode) {
 }
 
 function getStreams(tmdbId, type, season, episode) {
-  return getTmdbDetails(tmdbId, type).then(function (tmdbDetails) {
+  return Promise.all([getTmdbDetails(tmdbId, type), fetchLatestDomain()]).then(function (pair) {
+    var tmdbDetails = pair[0];
+    var latestDomain = pair[1];
     if (!tmdbDetails) return [];
 
     var title = tmdbDetails.title;
@@ -512,25 +563,27 @@ function getStreams(tmdbId, type, season, episode) {
     console.log("[4KHDHub] Search: " + title + " (" + year + ")");
 
     var isSeries = type === "series" || type === "tv";
-    return fetchPageUrl(title, year, isSeries).then(function (pageUrl) {
+    return fetchPageUrl(latestDomain, title, year, isSeries).then(function (pageUrl) {
       if (!pageUrl) {
         console.log("[4KHDHub] Page not found");
         return [];
       }
       console.log("[4KHDHub] Found page: " + pageUrl);
 
-      return fetchText(pageUrl).then(function (html) {
+      return fetchText(pageUrl, { timeout: 6000, retries: 1 }).then(function (html) {
         if (!html) return [];
         var $ = cheerio.load(html);
         var itemsToProcess = [];
 
         if (isSeries && season && episode) {
-          var seasonStr = "S" + pad2(season);
-          var episodeStr = "Episode-" + pad2(episode);
+          var sNum = parseInt(season, 10);
+          var eNum = parseInt(episode, 10);
+          var seasonRe = new RegExp("(?:^|[^a-z0-9])s0?" + sNum + "(?!\\d)|season[\\s\\-]*0?" + sNum + "(?!\\d)", "i");
+          var epRe = new RegExp("(?:episode|ep)[\\s\\-]*0?" + eNum + "(?!\\d)|s0?" + sNum + "e0?" + eNum + "(?!\\d)|\\be0?" + eNum + "(?!\\d)", "i");
           $(".episode-item").each(function (_i, el) {
-            if ($(".episode-title", el).text().indexOf(seasonStr) !== -1) {
+            if (seasonRe.test($(".episode-title", el).text())) {
               var downloadItems = $(".episode-download-item", el).filter(function (_j, item) {
-                return $(item).text().indexOf(episodeStr) !== -1;
+                return epRe.test($(item).text());
               });
               downloadItems.each(function (_k, item) {
                 itemsToProcess.push(item);
@@ -552,7 +605,9 @@ function getStreams(tmdbId, type, season, episode) {
                 console.log("[4KHDHub] Extracting from HubCloud: " + sourceResult.url);
                 return extractHubCloud(sourceResult.url, sourceResult.meta).then(function (extractedLinks) {
                   return extractedLinks.map(function (link) {
-                    return format4kHdHubStream(link, sourceResult, isSeries, season, episode);
+                    var stream = format4kHdHubStream(link, sourceResult, isSeries, season, episode);
+                    stream._priority = link.priority || 2;
+                    return stream;
                   });
                 });
               }
@@ -565,9 +620,22 @@ function getStreams(tmdbId, type, season, episode) {
         });
 
         return Promise.all(streamPromises).then(function (results) {
-          return results.reduce(function (acc, val) {
+          var flat = results.reduce(function (acc, val) {
             return acc.concat(val);
           }, []);
+          var seen = {};
+          var unique = flat.filter(function (s) {
+            if (!s || !s.url || seen[s.url]) return false;
+            seen[s.url] = true;
+            return true;
+          });
+          unique.sort(function (a, b) {
+            return (a._priority || 2) - (b._priority || 2);
+          });
+          return unique.map(function (s) {
+            delete s._priority;
+            return s;
+          });
         });
       });
     });

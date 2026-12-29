@@ -50,7 +50,7 @@
       "id": "4khdhub",
       "name": "4KHDHub",
       "description": "4KHDHub direct links",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -70,7 +70,7 @@
       "id": "hdhub4u",
       "name": "HDHub4u",
       "description": "Direct links from HDHub4u with high-speed download support",
-      "version": "1.1.4",
+      "version": "1.1.5",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -92,7 +92,7 @@
       "id": "hicine",
       "name": "HiCine",
       "description": "Fast direct R2 & FSL streams for movies and series",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -114,7 +114,7 @@
       "id": "moviesdrive",
       "name": "MoviesDrive",
       "description": "MoviesDrive streaming with HubCloud and Google Drive extraction",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "author": "Arnav",
       "supportedTypes": [
         "movie",

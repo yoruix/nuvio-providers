@@ -1,6 +1,6 @@
 /**
  * hdhub4u - Built from src/hdhub4u/
- * Generated: 2026-12-28T07:38:36.018Z
+ * Generated: 2026-12-29T10:38:48.997Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -193,6 +193,11 @@ function getCurrentDomain() {
     return MAIN_URL;
   });
 }
+function extractBaseTitle(rawTitle) {
+  if (!rawTitle)
+    return "";
+  return String(rawTitle).replace(/^\s*\[[^\]]*\]\s*/, "").split(/\(\s*(?:19|20)\d{2}\s*\)|\(\s*season\s*\d+|\bseason\s*\d+|\bs\d{1,2}\b|\b(?:web[-_. ]?dl|web[-_. ]?rip|bluray|bdrip|brrip|hdrip|dvdrip|ds4k|imax|4k|2160p|1080p|720p|480p|hindi|english|dual audio|multi audio)\b|\||\[/i)[0].trim();
+}
 function normalizeTitle(title) {
   if (!title)
     return "";
@@ -200,7 +205,7 @@ function normalizeTitle(title) {
 }
 function calculateTitleSimilarity(title1, title2) {
   const norm1 = normalizeTitle(title1);
-  const norm2 = normalizeTitle(title2);
+  const norm2 = normalizeTitle(extractBaseTitle(title2) || title2);
   if (norm1 === norm2)
     return 1;
   const words1 = norm1.split(/\s+/).filter((w) => w.length > 0);
@@ -213,9 +218,9 @@ function calculateTitleSimilarity(title1, title2) {
   const union = /* @__PURE__ */ new Set([...words1, ...words2]);
   const jaccard = intersection.length / union.size;
   const extraWordsCount = words2.filter((w) => !set1.has(w)).length;
-  let score = jaccard - extraWordsCount * 0.05;
+  let score = jaccard - extraWordsCount * 0.08;
   if (words1.length > 0 && words1.every((w) => set2.has(w))) {
-    score += 0.2;
+    score += 0.25;
   }
   return score;
 }
@@ -223,43 +228,38 @@ function findBestTitleMatch(mediaInfo, searchResults, mediaType, season) {
   if (!searchResults || searchResults.length === 0)
     return null;
   let bestMatch = null;
-  let bestScore = 0;
+  let bestScore = -999;
   for (const result of searchResults) {
     let score = calculateTitleSimilarity(mediaInfo.title, result.title);
     if (mediaInfo.year && result.year) {
       const yearDiff = Math.abs(mediaInfo.year - result.year);
       if (yearDiff === 0)
-        score += 0.2;
+        score += 0.3;
       else if (yearDiff <= 1)
-        score += 0.1;
+        score += 0.15;
       else if (yearDiff > 5)
-        score -= 0.3;
+        score -= 0.4;
     }
     if (mediaType === "tv" && season) {
       const titleLower = result.title.toLowerCase();
-      const seasonPatterns = [
-        `season ${season}`,
-        `s${season}`,
-        `season ${season.toString().padStart(2, "0")}`,
-        `s${season.toString().padStart(2, "0")}`
-      ];
-      const hasSeason = seasonPatterns.some((p) => titleLower.includes(p));
-      const otherSeasonMatch = titleLower.match(/season\s*(\d+)|s(\d+)/i);
-      if (otherSeasonMatch) {
-        const foundSeason = parseInt(otherSeasonMatch[1] || otherSeasonMatch[2]);
-        if (foundSeason !== season) {
-          score -= 0.8;
-        }
+      const sNum = Number(season);
+      const seasonRegex = new RegExp(`\\b(?:season\\s*0*${sNum}|s0*${sNum})(?!\\d)`, "i");
+      const anySeasonMatch = titleLower.match(/\b(?:season\s*0*(\d+)|s0*(\d+))(?!\d)/i);
+      const hasSeason = seasonRegex.test(titleLower);
+      if (hasSeason) {
+        score += 0.8;
+      } else if (anySeasonMatch) {
+        const foundSeason = parseInt(anySeasonMatch[1] || anySeasonMatch[2], 10);
+        if (foundSeason !== sNum)
+          score -= 1.2;
+      } else {
+        score -= 0.4;
       }
-      if (hasSeason)
-        score += 0.5;
-      else
-        score -= 0.3;
     }
     if (result.title.toLowerCase().includes("2160p") || result.title.toLowerCase().includes("4k")) {
       score += 0.05;
     }
-    if (score > bestScore && score > 0.3) {
+    if (score > bestScore && score > 0.35) {
       bestScore = score;
       bestMatch = result;
     }

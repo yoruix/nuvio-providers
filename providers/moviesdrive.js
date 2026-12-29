@@ -1,6 +1,6 @@
 /**
  * moviesdrive - Built from src/moviesdrive/
- * Generated: 2026-12-28T07:38:36.152Z
+ * Generated: 2026-12-29T10:38:49.077Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -464,17 +464,46 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
         console.log("[MoviesDrive] No hits found");
         return [];
       }
-      const matches = searchData.hits.map((h) => h.document).filter((d) => d.imdb_id === imdbId);
+      let matches = (searchData.hits || []).map((h) => h.document).filter((d) => d && d.imdb_id === imdbId);
+      const mediaTitle = tmdbData.title || tmdbData.name || "";
+      if (matches.length === 0 && mediaTitle) {
+        const titleSearchUrl = `${mainUrl}/search.php?q=${encodeURIComponent(mediaTitle)}`;
+        console.log(`[MoviesDrive] Fallback title search: ${titleSearchUrl}`);
+        const tRes = yield fetchWithTimeout(titleSearchUrl, { headers: HEADERS }, 4500);
+        if (tRes.ok) {
+          const tData = yield tRes.json();
+          const normTarget = mediaTitle.toLowerCase().replace(/[^a-z0-9]/g, "");
+          const docs = (tData.hits || []).map((h) => h.document).filter(Boolean);
+          matches = docs.filter((d) => {
+            if (d.imdb_id && d.imdb_id === imdbId)
+              return true;
+            const normDoc = (d.post_title || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+            if (!normDoc.includes(normTarget))
+              return false;
+            if (mediaType === "tv") {
+              return /season|complete|series|\bs0?\d/i.test(d.post_title || "");
+            }
+            const year = (tmdbData.release_date || "").slice(0, 4);
+            return !year || !/\b(19|20)\d{2}\b/.test(d.post_title || "") || (d.post_title || "").includes(year);
+          });
+        }
+      }
       let match = null;
       if (mediaType === "tv" && seasonNum != null) {
-        const sRegex = new RegExp(`(?:Season\\s*0?${seasonNum}\\b|\\bS0?${seasonNum}\\b)`, "i");
+        const sRegex = new RegExp(`(?:Season\\s*0?${seasonNum}(?!\\d)|\\bS0?${seasonNum}(?!\\d))`, "i");
         match = matches.find((d) => sRegex.test(d.post_title || "") || sRegex.test(d.permalink || ""));
+        if (!match) {
+          match = matches.find((d) => {
+            const m = (d.post_title || "").match(/season\s*0?(\d+)\s*[-–to]+\s*0?(\d+)/i);
+            return m && Number(seasonNum) >= Number(m[1]) && Number(seasonNum) <= Number(m[2]);
+          });
+        }
       }
       if (!match) {
         match = matches[0];
       }
       if (!match) {
-        console.log("[MoviesDrive] No exact IMDB match found");
+        console.log("[MoviesDrive] No exact IMDB or title match found");
         return [];
       }
       const permalink = match.permalink;
@@ -509,11 +538,11 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
         })));
         allLinks.push(...extractedBatches.flat());
       } else {
-        const stag = `Season ${seasonNum}`;
-        const sep = `Ep${String(episodeNum).padStart(2, "0")}|Ep${episodeNum}`;
+        const stag = `\\bSeason\\s*0?${seasonNum}(?!\\d)`;
+        const sep = `(?:Ep(?:isode)?\\s*0?${episodeNum}|E0?${episodeNum})(?!\\d)`;
         const epTag = `S${String(seasonNum).padStart(2, "0")}E${String(episodeNum).padStart(2, "0")}`;
         const entries = $("h5").filter((i, el) => new RegExp(stag, "i").test($(el).text()));
-        const nextHrefs = entries.get().map((entry) => $(entry).next().find("a").attr("href")).filter(Boolean);
+        const nextHrefs = [...new Set(entries.get().map((entry) => $(entry).next().find("a").attr("href")).filter(Boolean))];
         const tvBatches = yield Promise.all(nextHrefs.map((nextHref) => __async(this, null, function* () {
           try {
             const epPageRes = yield fetchWithTimeout(nextHref, { headers: HEADERS }, 4500);
