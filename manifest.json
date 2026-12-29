@@ -179,8 +179,8 @@
     {
       "id": "streamflix",
       "name": "StreamFlix",
-      "description": "Direct links via StreamFlix API",
-      "version": "1.0.3",
+      "description": "Direct links via StreamFlix 2.0 API (movies)",
+      "version": "1.0.4",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
