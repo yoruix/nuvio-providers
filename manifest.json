@@ -50,7 +50,7 @@
       "id": "4khdhub",
       "name": "4KHDHub",
       "description": "4KHDHub direct links",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -59,11 +59,13 @@
       "filename": "providers/4khdhub.js",
       "enabled": true,
       "formats": [
-        "mkv"
+        "mkv",
+        "mp4"
       ],
-      "logo": "https://www.google.com/s2/favicons?domain=4khdhub.click&sz=128",
+      "logo": "https://www.google.com/s2/favicons?domain=4khdhub.lol&sz=128",
       "contentLanguage": [
-        "en"
+        "en",
+        "hin"
       ]
     },
     {
