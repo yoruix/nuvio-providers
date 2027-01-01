@@ -276,7 +276,7 @@
       "id": "tj-allinone",
       "name": "TJ All-in-One",
       "description": "Aggregated multi-source streams (321MoviesUK, Movies4u, SSRMovies, KatMovieHD, PikaHD & more — optimized for Nuvio Android)",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
