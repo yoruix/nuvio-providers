@@ -1,6 +1,6 @@
 {
   "name": "Arnav's Repo",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "scrapers": [
     {
       "id": "hdplay4u",
@@ -245,6 +245,59 @@
       "logo": "https://raw.githubusercontent.com/Arnav-repo/nuvio-providers/main/Assets/Logo-2.png",
       "contentLanguage": [
         "en"
+      ]
+    },
+    {
+      "id": "net77",
+      "name": "Net77",
+      "description": "Net77 (NetMirror) multi-audio HLS streams (Hindi, English, Tamil, Telugu, Korean, Japanese)",
+      "version": "1.0.0",
+      "author": "Arnav",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/net77.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=net11.cc&sz=128",
+      "contentLanguage": [
+        "en",
+        "hin",
+        "ta",
+        "te",
+        "ko",
+        "ja"
+      ]
+    },
+    {
+      "id": "tj-allinone",
+      "name": "TJ All-in-One",
+      "description": "Aggregated multi-source streams across 23 sites (movies, series, Hindi dubbed, anime, K-drama)",
+      "version": "1.0.0",
+      "author": "Arnav",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/tj-allinone.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=github.com&sz=128",
+      "contentLanguage": [
+        "hin",
+        "en",
+        "ta",
+        "te",
+        "ml",
+        "ko",
+        "ja",
+        "ur"
       ]
     }
   ]
