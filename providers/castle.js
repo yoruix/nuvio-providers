@@ -408,38 +408,43 @@ function processVideoResponse(videoData, mediaInfo, seasonNum, episodeNum, resol
     });
   }
 
-  let mediaTitle = mediaInfo.title || "Unknown";
-  if (mediaInfo.year) {
-    mediaTitle += ` (${mediaInfo.year})`;
-  }
-  if (seasonNum && episodeNum) {
-    mediaTitle = `${mediaInfo.title} S${String(seasonNum).padStart(2, "0")}E${String(episodeNum).padStart(2, "0")}`;
-  }
+  const epTag = seasonNum && episodeNum
+    ? `S${String(seasonNum).padStart(2, "0")}E${String(episodeNum).padStart(2, "0")}`
+    : "";
+  const cleanLang = (languageInfo || "").replace(/[\[\]]/g, "").trim();
   const quality = resolutionToQuality(resolution);
   if (data.videos && Array.isArray(data.videos)) {
     for (const video of data.videos) {
       let videoQuality = video.resolutionDescription || video.resolution || quality;
       videoQuality = videoQuality.replace(/^(SD|HD|FHD)\s+/i, "");
-      const streamName = languageInfo ? `Castle ${languageInfo} - ${videoQuality}` : `Castle - ${videoQuality}`;
+      const sizeStr = formatSize(video.size);
+      const cleanSize = sizeStr && sizeStr !== "Unknown" ? sizeStr : "";
+      const nameParts = ["Castle", videoQuality, cleanSize || cleanLang].filter(Boolean);
+      const line1 = [videoQuality, cleanLang, cleanSize, epTag].filter(Boolean).join(" • ");
       streams.push({
-        name: streamName,
-        title: mediaTitle,
+        name: nameParts.join(" • "),
+        title: line1,
         url: video.url || videoUrl,
         quality: videoQuality,
-        size: formatSize(video.size),
+        size: cleanSize || undefined,
+        language: cleanLang || undefined,
         headers: PLAYBACK_HEADERS,
         provider: "castle",
         subtitles
       });
     }
   } else {
-    const streamName = languageInfo ? `Castle ${languageInfo} - ${quality}` : `Castle - ${quality}`;
+    const sizeStr = formatSize(data.size);
+    const cleanSize = sizeStr && sizeStr !== "Unknown" ? sizeStr : "";
+    const nameParts = ["Castle", quality, cleanSize || cleanLang].filter(Boolean);
+    const line1 = [quality, cleanLang, cleanSize, epTag].filter(Boolean).join(" • ");
     streams.push({
-      name: streamName,
-      title: mediaTitle,
+      name: nameParts.join(" • "),
+      title: line1,
       url: videoUrl,
       quality,
-      size: formatSize(data.size),
+      size: cleanSize || undefined,
+      language: cleanLang || undefined,
       headers: PLAYBACK_HEADERS,
       provider: "castle",
       subtitles

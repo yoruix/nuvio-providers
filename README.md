@@ -1,266 +1,87 @@
-# Nuvio Providers
+# Arnav's Nuvio Providers
 
-A collection of streaming providers for the Nuvio app. Providers are JavaScript modules that fetch streams from various sources.
+A curated, high-speed collection of streaming providers for the **Nuvio** app — maintained by **Arnav**.
 
-📖 **[Read the Comprehensive Developer Guide](DOCUMENTATION.md)**
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+![Providers](https://img.shields.io/badge/Providers-11%20Active-brightgreen)
 
-## Quick Start
+---
 
-### Using in Nuvio App
+## Quick Start (Nuvio App)
 
-1. Open **Nuvio** > **Settings** > **Plugins**
-2. Add this repository URL:
+1. Open **Nuvio** → **Settings** → **Plugins**
+2. Add the repository URL:
+   ```text
+   https://raw.githubusercontent.com/Arnav-repo/nuvio-providers/refs/heads/main
    ```
-   https://raw.githubusercontent.com/tapframe/nuvio-providers/refs/heads/main
-   ```
-3. Refresh and enable the providers you want
+3. Refresh the plugin list and enable the providers you want.
+
+---
+
+## Available Providers
+
+| Provider | Types | Formats | Languages | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **HDPlay4u** | Movie, TV | `m3u8` | EN, HI, TA, TE | Priority multi-audio HLS streams |
+| **NetOut** | Movie, TV | `m3u8` | EN, HI | Fast multi-server HLS streams |
+| **4KHDHub** | Movie, TV | `mkv` | EN | High-quality direct links |
+| **HDHub4u** | Movie, TV | `mkv`, `mp4` | EN, HI | Dual-audio & fast download servers |
+| **HiCine** | Movie, TV | `mkv`, `mp4` | EN, HI | Direct R2 & FSL streams |
+| **MoviesDrive** | Movie, TV | `mkv`, `mp4` | EN, HI | HubCloud & Google Drive extraction |
+| **VegaMovies** | Movie, TV | `mkv`, `mp4` | EN, HI | Dual-audio movies & web series |
+| **RogMovies** | Movie, TV | `mkv`, `mp4` | HI, EN | Bollywood & Indian movies/series |
+| **StreamFlix** | Movie, TV | `mkv` | EN, HI | Direct API links |
+| **Castle** | Movie, TV | `mp4`, `m3u8` | EN, HI, TA, TE, ML, KN | Multi-language streaming |
+| **ShowBox** | Movie, TV | `mp4`, `mkv` | EN | Requires UI token in Scraper Settings |
 
 ---
 
 ## Project Structure
 
-```
+```text
 nuvio-providers/
-├── src/                    # Source files (multi-file development)
-│   ├── vixsrc/
-│   │   ├── index.js        # Main entry point
-│   │   ├── extractor.js    # Stream extraction
-│   │   ├── http.js         # HTTP utilities
-│   │   └── ...
-│   └── uhdmovies/
-│       └── ...
-│
-├── providers/              # Output directory (ready-to-use files)
-│   ├── vixsrc.js           # Bundled from src/vixsrc/
-│   ├── uhdmovies.js
-│   └── ...
-│
-├── manifest.json           # Provider registry
-├── build.js                # Build script
+├── src/                # Multi-file provider sources (ES modules + async/await)
+├── providers/          # Compiled Hermes-compatible provider bundles
+├── manifest.json       # Active provider registry
+├── build.js            # esbuild bundler & ES2016 transpiler
+├── DOCUMENTATION.md    # Full developer & API guide
 └── package.json
 ```
 
 ---
 
-## Development
+## Development & Building
 
-There are two ways to create providers:
-
-### Option 1: Single-File Provider
-
-For simple providers, you can create a single JavaScript file directly in the `providers/` directory.
-
-**Important:** The app's JavaScript engine (Hermes) has limitations with `async/await` in dynamic code.
-- **Recommended**: Use Promise chains (`.then()`).
-- **Alternative**: Use `async/await` and run the transpiler command (see below).
-
-**Example (Promise Chains):**
-```javascript
-// providers/myprovider.js
-
-function getStreams(tmdbId, mediaType, season, episode) {
-  console.log(`[MyProvider] Fetching ${mediaType} ${tmdbId}`);
-  
-  return fetch(`https://api.example.com/streams/${tmdbId}`)
-    .then(response => response.json())
-    .then(data => {
-      return data.streams.map(s => ({
-        name: "MyProvider",
-        title: s.title,
-        url: s.url,
-        quality: s.quality
-      }));
-    })
-    .catch(error => {
-      console.error('[MyProvider] Error:', error.message);
-      return [];
-    });
-}
-
-module.exports = { getStreams };
-```
-
-To register the provider, add it to `manifest.json`:
-```json
-{
-  "id": "myprovider",
-  "name": "My Provider",
-  "filename": "providers/myprovider.js",
-  "supportedTypes": ["movie", "tv"],
-  "enabled": true
-}
-```
-
-### Option 2: Multi-File Provider (Recommended)
-
-For complex providers, use the `src/` directory. This allows you to split code into multiple files. The build script automatically handles bundling and `async/await` transpilation.
-
-1. **Create source folder:**
-   ```bash
-   mkdir -p src/myprovider
-   ```
-
-2. **Create entry point** (`src/myprovider/index.js`):
-   ```javascript
-   import { fetchPage } from './http.js';
-   import { extractStreams } from './extractor.js';
-
-   // async/await is fully supported here
-   async function getStreams(tmdbId, mediaType, season, episode) {
-     const page = await fetchPage(tmdbId, mediaType, season, episode);
-     return extractStreams(page);
-   }
-
-   module.exports = { getStreams };
-   ```
-
-3. **Build:**
-   ```bash
-   node build.js myprovider
-   ```
-
-This generates `providers/myprovider.js`.
-
----
-
-## Building
-
-### Build Source Providers
-Bundles files from `src/<provider>/` into `providers/<provider>.js`.
+> See [DOCUMENTATION.md](DOCUMENTATION.md) for the full Provider API, settings schema, and subtitle guide.
 
 ```bash
-# Build specific provider
-node build.js vixsrc
+# Install dependencies
+npm install
 
-# Build multiple
-node build.js vixsrc uhdmovies
-
-# Build all source providers
+# Build all providers in src/
 node build.js
-```
 
-### Transpile Single-File Providers
-If you wrote a single-file provider using `async/await`, you must transpile it for compatibility.
+# Build specific provider(s)
+node build.js hdplay4u netout
 
-```bash
-# Transpile specific file
+# Transpile a single-file provider in providers/
 node build.js --transpile myprovider.js
-
-# Transpile all applicable files in providers/
-node build.js --transpile
 ```
 
-### Watch Mode
-Automatically rebuilds when files change.
+### Quick Test
+
 ```bash
-npm run build:watch
+node -e "require('./providers/hdplay4u.js').getStreams('19995', 'movie').then(console.log)"
 ```
-
----
-
-## Testing
-
-Create a test script to identify issues before loading into the app.
-
-```javascript
-// test-myprovider.js
-const { getStreams } = require('./providers/myprovider.js');
-
-async function test() {
-  console.log('Testing...');
-  const streams = await getStreams('872585', 'movie'); // Oppenheimer ID
-  console.log('Streams found:', streams.length);
-}
-
-test();
-```
-
-Run with Node.js:
-```bash
-node test-myprovider.js
-```
-
----
-
-## Stream Object Format
-
-Providers must return an array of stream objects:
-
-```javascript
-{
-  name: "Provider Name",           // Provider identifier
-  title: "1080p Stream",           // Stream description
-  url: "https://...",              // Direct stream URL (m3u8, mp4, mkv)
-  quality: "1080p",                // Quality label
-  size: "2.5 GB",                  // Optional file size
-  headers: {                       // Optional headers for playback
-    "Referer": "https://source.com",
-    "User-Agent": "Mozilla/5.0..."
-  }
-}
-```
-
----
-
-## Available Modules
-
-Providers have access to these modules via `require()`:
-
-| Module | Usage |
-|--------|-------|
-| `cheerio-without-node-native` | HTML parsing |
-| `crypto-js` | Encryption/decryption |
-| `axios` | HTTP requests |
-
-Native `fetch` and `console` are also available globally.
-
----
-
-## Manifest Options
-
-The `manifest.json` file controls provider settings.
-
-```json
-{
-  "id": "unique-id",
-  "name": "Display Name",
-  "description": "Short description",
-  "version": "1.0.0",
-  "author": "Your Name",
-  "supportedTypes": ["movie", "tv"],
-  "filename": "providers/file.js",
-  "enabled": true,
-  "logo": "https://url/to/logo.png",
-  "contentLanguage": ["en", "hi"],
-  "formats": ["mkv", "mp4"],
-  "limited": false,
-  "disabledPlatforms": ["ios"],
-  "supportsExternalPlayer": true
-}
-```
-
----
-
-## Contributing
-
-1. **Fork the repository**
-2. **Create a branch**: `git checkout -b add-myprovider`
-3. **Develop and test**
-4. **Build**: `node build.js myprovider`
-5. **Commit**: `git commit -m "Add MyProvider"`
-6. **Push and PR**
 
 ---
 
 ## License
 
-This project is licensed under the **GNU General Public License v3.0**.
-
----
+Licensed under the **GNU General Public License v3.0** ([LICENSE](LICENSE)).
 
 ## Disclaimer
 
-- **No content is hosted by this repository.**
-- Providers fetch publicly available content from third-party websites.
-- Users are responsible for compliance with local laws.
-- For DMCA concerns, contact the actual content hosts.
+- No media files or streams are hosted by this repository.
+- All providers index publicly available third-party sources.
+- Users are responsible for complying with their local laws.

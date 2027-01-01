@@ -1,6 +1,6 @@
 /**
  * hdhub4u - Built from src/hdhub4u/
- * Generated: 2026-06-01T14:20:20.743Z
+ * Generated: 2026-12-29T10:38:48.997Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -174,11 +174,11 @@ function fetchAndUpdateDomain() {
       if (response.ok) {
         const data = yield response.json();
         if (data && data.HDHUB4u) {
+          domainCacheTimestamp = now;
           const newDomain = data.HDHUB4u;
           if (newDomain !== MAIN_URL) {
             console.log(`[HDHub4u] Updating domain from ${MAIN_URL} to ${newDomain}`);
             updateMainUrl(newDomain);
-            domainCacheTimestamp = now;
           }
         }
       }
@@ -193,6 +193,11 @@ function getCurrentDomain() {
     return MAIN_URL;
   });
 }
+function extractBaseTitle(rawTitle) {
+  if (!rawTitle)
+    return "";
+  return String(rawTitle).replace(/^\s*\[[^\]]*\]\s*/, "").split(/\(\s*(?:19|20)\d{2}\s*\)|\(\s*season\s*\d+|\bseason\s*\d+|\bs\d{1,2}\b|\b(?:web[-_. ]?dl|web[-_. ]?rip|bluray|bdrip|brrip|hdrip|dvdrip|ds4k|imax|4k|2160p|1080p|720p|480p|hindi|english|dual audio|multi audio)\b|\||\[/i)[0].trim();
+}
 function normalizeTitle(title) {
   if (!title)
     return "";
@@ -200,7 +205,7 @@ function normalizeTitle(title) {
 }
 function calculateTitleSimilarity(title1, title2) {
   const norm1 = normalizeTitle(title1);
-  const norm2 = normalizeTitle(title2);
+  const norm2 = normalizeTitle(extractBaseTitle(title2) || title2);
   if (norm1 === norm2)
     return 1;
   const words1 = norm1.split(/\s+/).filter((w) => w.length > 0);
@@ -213,9 +218,9 @@ function calculateTitleSimilarity(title1, title2) {
   const union = /* @__PURE__ */ new Set([...words1, ...words2]);
   const jaccard = intersection.length / union.size;
   const extraWordsCount = words2.filter((w) => !set1.has(w)).length;
-  let score = jaccard - extraWordsCount * 0.05;
+  let score = jaccard - extraWordsCount * 0.08;
   if (words1.length > 0 && words1.every((w) => set2.has(w))) {
-    score += 0.2;
+    score += 0.25;
   }
   return score;
 }
@@ -223,43 +228,38 @@ function findBestTitleMatch(mediaInfo, searchResults, mediaType, season) {
   if (!searchResults || searchResults.length === 0)
     return null;
   let bestMatch = null;
-  let bestScore = 0;
+  let bestScore = -999;
   for (const result of searchResults) {
     let score = calculateTitleSimilarity(mediaInfo.title, result.title);
     if (mediaInfo.year && result.year) {
       const yearDiff = Math.abs(mediaInfo.year - result.year);
       if (yearDiff === 0)
-        score += 0.2;
+        score += 0.3;
       else if (yearDiff <= 1)
-        score += 0.1;
+        score += 0.15;
       else if (yearDiff > 5)
-        score -= 0.3;
+        score -= 0.4;
     }
     if (mediaType === "tv" && season) {
       const titleLower = result.title.toLowerCase();
-      const seasonPatterns = [
-        `season ${season}`,
-        `s${season}`,
-        `season ${season.toString().padStart(2, "0")}`,
-        `s${season.toString().padStart(2, "0")}`
-      ];
-      const hasSeason = seasonPatterns.some((p) => titleLower.includes(p));
-      const otherSeasonMatch = titleLower.match(/season\s*(\d+)|s(\d+)/i);
-      if (otherSeasonMatch) {
-        const foundSeason = parseInt(otherSeasonMatch[1] || otherSeasonMatch[2]);
-        if (foundSeason !== season) {
-          score -= 0.8;
-        }
+      const sNum = Number(season);
+      const seasonRegex = new RegExp(`\\b(?:season\\s*0*${sNum}|s0*${sNum})(?!\\d)`, "i");
+      const anySeasonMatch = titleLower.match(/\b(?:season\s*0*(\d+)|s0*(\d+))(?!\d)/i);
+      const hasSeason = seasonRegex.test(titleLower);
+      if (hasSeason) {
+        score += 0.8;
+      } else if (anySeasonMatch) {
+        const foundSeason = parseInt(anySeasonMatch[1] || anySeasonMatch[2], 10);
+        if (foundSeason !== sNum)
+          score -= 1.2;
+      } else {
+        score -= 0.4;
       }
-      if (hasSeason)
-        score += 0.5;
-      else
-        score -= 0.3;
     }
     if (result.title.toLowerCase().includes("2160p") || result.title.toLowerCase().includes("4k")) {
       score += 0.05;
     }
-    if (score > bestScore && score > 0.3) {
+    if (score > bestScore && score > 0.35) {
       bestScore = score;
       bestMatch = result;
     }
@@ -642,12 +642,269 @@ function loadExtractor(_0) {
   });
 }
 
+// src/utils/streamFormatter.js
+function normalizeServerName(raw) {
+  if (!raw)
+    return "";
+  let s = String(raw).trim();
+  s = s.replace(/\[[^\]]*\]/g, "").trim();
+  s = s.replace(/^HubCloud\s*[-–—]?\s*/i, "").trim();
+  s = s.replace(/^Hblinks\s*/i, "").trim();
+  s = s.replace(/\s+Hblinks$/i, "").trim();
+  if (/^direct\s*r2$/i.test(s) || /^r2$/i.test(s))
+    return "Direct";
+  if (/^pixeldrain$/i.test(s))
+    return "PixelDrain";
+  if (/^zipdisk(\s*server)?$/i.test(s))
+    return "ZipDisk";
+  if (/^fslv2$/i.test(s))
+    return "FSLv2";
+  if (/^fsl(\s*server)?$/i.test(s))
+    return "FSL";
+  if (/^mega(\s*server)?$/i.test(s))
+    return "Mega";
+  if (/^s3(\s*server)?$/i.test(s))
+    return "S3";
+  if (/^10gbps$/i.test(s))
+    return "10Gbps";
+  if (/^buzzserver$/i.test(s))
+    return "BuzzServer";
+  if (/^google\s*drive$/i.test(s) || /^gdrive$/i.test(s))
+    return "GDrive";
+  if (/^vidstack\s*hubstream$/i.test(s))
+    return "Hubstream";
+  if (/^gdflix$/i.test(s))
+    return "GDFlix";
+  if (/^vcloud$/i.test(s))
+    return "VCloud";
+  if (!s)
+    return "HubCloud";
+  return s;
+}
+function normalizeQuality(q, rawText = "") {
+  const str = String(q || "").trim();
+  if (/2160|4k|uhd/i.test(str))
+    return "2160p";
+  if (/1080/i.test(str))
+    return "1080p";
+  if (/720/i.test(str))
+    return "720p";
+  if (/480/i.test(str))
+    return "480p";
+  if (/360/i.test(str))
+    return "360p";
+  if (rawText) {
+    if (/\b2160p\b|\b4k\b|\buhd\b/i.test(rawText))
+      return "2160p";
+    if (/\b1080p\b/i.test(rawText))
+      return "1080p";
+    if (/\b720p\b/i.test(rawText))
+      return "720p";
+    if (/\b480p\b/i.test(rawText))
+      return "480p";
+  }
+  if (/^\d{3,4}$/.test(str))
+    return `${str}p`;
+  return str || "HD";
+}
+function parseReleaseMetadata(rawText = "") {
+  const text = String(rawText || "").replace(/_/g, " ").replace(new RegExp("(?<!\\d)\\.", "g"), " ").replace(/\.(?!\d)/g, " ");
+  const langPatterns = [
+    ["English", /\b(eng|english)\b/i],
+    ["Hindi", /\b(hin|hindi)\b/i],
+    ["Tamil", /\b(tam|tamil)\b/i],
+    ["Telugu", /\b(tel|telugu)\b/i],
+    ["Malayalam", /\b(mal|malayalam)\b/i],
+    ["Kannada", /\b(kan|kannada)\b/i],
+    ["Punjabi", /\b(pun|punjabi)\b/i],
+    ["Bengali", /\b(ben|bengali)\b/i],
+    ["Marathi", /\b(mar|marathi)\b/i],
+    ["Japanese", /\b(jap|jpn|japanese)\b/i],
+    ["Korean", /\b(kor|korean)\b/i],
+    ["Chinese", /\b(chi|zho|chinese)\b/i],
+    ["Spanish", /\b(spa|spanish)\b/i],
+    ["French", /\b(fre|fra|french)\b/i],
+    ["German", /\b(ger|deu|german)\b/i],
+    ["Italian", /\b(ita|italian)\b/i],
+    ["Russian", /\b(rus|russian)\b/i]
+  ];
+  const languages = [];
+  for (const [label, re] of langPatterns) {
+    if (re.test(text))
+      languages.push(label);
+  }
+  let audioType = "";
+  if (/\bmulti[\s-]?audio\b/i.test(text))
+    audioType = "Multi Audio";
+  else if (/\bdual[\s-]?audio\b/i.test(text))
+    audioType = "Dual Audio";
+  if (languages.length === 0 && audioType === "Dual Audio") {
+    languages.push("English", "Hindi");
+  }
+  let source = "";
+  if (/\bblu[\s-]?ray\b|\bbdrip\b|\bbrrip\b/i.test(text))
+    source = "Blu-ray";
+  else if (/\bweb[\s-]?dl\b/i.test(text))
+    source = "WEB-DL";
+  else if (/\bweb[\s-]?rip\b/i.test(text))
+    source = "WEBRip";
+  else if (/\bhd[\s-]?rip\b/i.test(text))
+    source = "HDRip";
+  else if (/\bhdtv\b/i.test(text))
+    source = "HDTV";
+  else if (/\bdvdrip\b/i.test(text))
+    source = "DVDRip";
+  else if (/\bhdcam\b|\bcamrip\b|\bcam\b/i.test(text))
+    source = "CAM";
+  else if (/\bhdts\b|\btelesync\b/i.test(text))
+    source = "TS";
+  const remux = /\bremux\b/i.test(text);
+  const bitrateMatch = text.match(/\b(\d+(?:\.\d+)?\s*Mbps)\b/i);
+  const bitrate = bitrateMatch ? bitrateMatch[1].replace(/\s+/g, " ") : "";
+  let bitDepth = "";
+  if (/\b10[\s-]?bit\b/i.test(text))
+    bitDepth = "10Bit";
+  else if (/\b8[\s-]?bit\b/i.test(text))
+    bitDepth = "8Bit";
+  const hdr = [];
+  if (/\b(dv|dolby\s*vision|dovi)\b/i.test(text))
+    hdr.push("DV");
+  if (/\bhdr10\+/i.test(text))
+    hdr.push("HDR10+");
+  else if (/\bhdr10\b/i.test(text))
+    hdr.push("HDR10");
+  else if (/\bhdr\b/i.test(text))
+    hdr.push("HDR");
+  if (/\bhlg\b/i.test(text))
+    hdr.push("HLG");
+  let videoCodec = "";
+  if (/\b(h\s*265|x265|hevc)\b/i.test(text))
+    videoCodec = "H.265";
+  else if (/\b(h\s*264|x264|avc)\b/i.test(text))
+    videoCodec = "H.264";
+  else if (/\bav1\b/i.test(text))
+    videoCodec = "AV1";
+  else if (/\bvp9\b/i.test(text))
+    videoCodec = "VP9";
+  const audioParts = [];
+  const hasAtmos = /\batmos\b/i.test(text);
+  if (/\btruehd\s*7\s*1\b/i.test(text))
+    audioParts.push("TrueHD 7.1");
+  else if (/\btruehd\b/i.test(text))
+    audioParts.push("TrueHD");
+  if (/\b(ddp|dd\+|eac3)\s*5\s*1\b/i.test(text))
+    audioParts.unshift("DDP 5.1");
+  else if (/\b(ddp|dd\+|eac3)\b/i.test(text))
+    audioParts.unshift("DDP");
+  else if (/\b(dd|ac3)\s*5\s*1\b/i.test(text))
+    audioParts.unshift("DD 5.1");
+  else if (/\b(dd|ac3)\b/i.test(text))
+    audioParts.unshift("DD");
+  if (/\bdts[\s-]?hd\s*ma\b/i.test(text))
+    audioParts.push("DTS-HD MA");
+  else if (/\bdts[\s:]?x\b/i.test(text))
+    audioParts.push("DTS:X");
+  else if (/\bdts\b/i.test(text))
+    audioParts.push("DTS");
+  if (audioParts.length === 0) {
+    if (/\baac\b/i.test(text))
+      audioParts.push("AAC");
+    else if (/\bflac\b/i.test(text))
+      audioParts.push("FLAC");
+    else if (/\bopus\b/i.test(text))
+      audioParts.push("Opus");
+    else if (/\bmp3\b/i.test(text))
+      audioParts.push("MP3");
+  }
+  let audioCodec = audioParts.join(" + ");
+  if (hasAtmos) {
+    audioCodec = audioCodec ? `${audioCodec} Atmos` : "Atmos";
+  }
+  return {
+    languages,
+    audioType,
+    source,
+    remux,
+    bitrate,
+    bitDepth,
+    hdr,
+    videoCodec,
+    audioCodec
+  };
+}
+function formatEclipsiaStream(opts) {
+  const provider = opts.provider || "Stream";
+  const quality = normalizeQuality(opts.quality, opts.rawText);
+  const server = normalizeServerName(opts.server);
+  const size = opts.size && !/^unknown$/i.test(String(opts.size).trim()) ? String(opts.size).trim() : "";
+  const headerMode = opts.headerMode || "size";
+  const meta = parseReleaseMetadata(opts.rawText || "");
+  const languages = opts.languages && opts.languages.length > 0 ? opts.languages : meta.languages;
+  let nameParts;
+  if (headerMode === "server-first") {
+    nameParts = [provider, server || "Direct", quality];
+  } else if (headerMode === "server") {
+    nameParts = [provider, quality, server || size];
+  } else {
+    nameParts = [provider, quality, size || server];
+  }
+  const name = nameParts.filter(Boolean).join(" \u2022 ");
+  const resDisplay = headerMode === "size" ? quality.toUpperCase() : quality;
+  const sizeInBody = headerMode !== "size" || !size ? size : "";
+  const serverInBody = headerMode === "size" ? server : "";
+  const line1Parts = [resDisplay, ...languages];
+  if (sizeInBody && headerMode !== "size")
+    line1Parts.push(sizeInBody);
+  if (opts.epTag)
+    line1Parts.push(opts.epTag.trim());
+  const line2Parts = [];
+  if (meta.source)
+    line2Parts.push(meta.source);
+  if (meta.remux)
+    line2Parts.push("REMUX");
+  if (serverInBody)
+    line2Parts.push(serverInBody);
+  if (meta.bitrate)
+    line2Parts.push(meta.bitrate);
+  const line3Parts = [];
+  if (meta.bitDepth)
+    line3Parts.push(meta.bitDepth);
+  if (meta.hdr.length > 0)
+    line3Parts.push(...meta.hdr);
+  if (meta.videoCodec)
+    line3Parts.push(meta.videoCodec);
+  if (meta.audioCodec)
+    line3Parts.push(meta.audioCodec);
+  if (meta.audioType)
+    line3Parts.push(meta.audioType);
+  const lines = [
+    line1Parts.filter(Boolean).join(" \u2022 "),
+    line2Parts.filter(Boolean).join(" \u2022 "),
+    line3Parts.filter(Boolean).join(" \u2022 ")
+  ].filter(Boolean);
+  const language = languages.length > 0 ? languages.join(", ") : meta.audioType || "";
+  return {
+    name,
+    title: lines.join("\n"),
+    quality,
+    language
+  };
+}
+
 // src/hdhub4u/index.js
 function search(query) {
   return __async(this, null, function* () {
+    const domain = yield getCurrentDomain();
     const today = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
-    const searchUrl = `https://search.hdhub4u.glass/collections/post/documents/search?q=${encodeURIComponent(query)}&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=${today}`;
-    const response = yield fetch(searchUrl, { headers: HEADERS });
+    const searchUrl = `https://search.pingora.fyi/collections/post/documents/search?q=${encodeURIComponent(query)}&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=${today}`;
+    const response = yield fetch(searchUrl, {
+      headers: __spreadProps(__spreadValues({}, HEADERS), {
+        Referer: `${domain}/`,
+        Origin: domain
+      })
+    });
+    if (!response.ok)
+      return [];
     const data = yield response.json();
     if (!data || !data.hits)
       return [];
@@ -658,7 +915,7 @@ function search(query) {
       const year = yearMatch ? parseInt(yearMatch[1] || yearMatch[2]) : null;
       let url = doc.permalink;
       if (url && url.startsWith("/")) {
-        url = `${MAIN_URL}${url}`;
+        url = `${domain}${url}`;
       }
       return {
         title,
@@ -708,7 +965,7 @@ function getDownloadLinks(mediaUrl) {
         seenUrls.add(link.url);
         return true;
       });
-      return { finalLinks: uniqueFinalLinks, isMovie };
+      return { finalLinks: uniqueFinalLinks, isMovie, pageTitle: $("h1.page-title").text().trim() };
     } else {
       const episodeLinksMap = /* @__PURE__ */ new Map();
       const directLinkBlocks = [];
@@ -783,7 +1040,7 @@ function getDownloadLinks(mediaUrl) {
         seenUrls.add(link.url);
         return true;
       });
-      return { finalLinks: uniqueFinalLinks, isMovie };
+      return { finalLinks: uniqueFinalLinks, isMovie, pageTitle: $("h1.page-title").text().trim() };
     }
   });
 }
@@ -791,7 +1048,10 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
   return __async(this, null, function* () {
     console.log(`[HDHub4u] Fetching streams for TMDB ID: ${tmdbId}, Type: ${mediaType}`);
     try {
-      const mediaInfo = yield getTMDBDetails(tmdbId, mediaType);
+      const [mediaInfo] = yield Promise.all([
+        getTMDBDetails(tmdbId, mediaType),
+        getCurrentDomain()
+      ]);
       console.log(`[HDHub4u] TMDB Info: "${mediaInfo.title}" (${mediaInfo.year || "N/A"})`);
       const searchQuery = mediaType === "tv" && season ? `${mediaInfo.title} Season ${season}` : mediaInfo.title;
       const searchResults = yield search(searchQuery);
@@ -806,16 +1066,13 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
       if (mediaType === "tv" && episode !== null) {
         filteredLinks = finalLinks.filter((link) => link.episode === episode);
       }
+      const epTag = mediaType === "tv" && season && episode ? `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}` : "";
       const streams = filteredLinks.map((link) => {
-        let mediaTitle = link.fileName && link.fileName !== "Unknown" ? link.fileName : mediaInfo.title;
-        if (mediaType === "tv" && season && episode) {
-          mediaTitle = `${mediaInfo.title} S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`;
-        }
         const serverName = extractServerName(link.source);
         let qualityStr = "Unknown";
         if (typeof link.quality === "number" && link.quality > 0) {
           if (link.quality >= 2160)
-            qualityStr = "4K";
+            qualityStr = "2160p";
           else if (link.quality >= 1080)
             qualityStr = "1080p";
           else if (link.quality >= 720)
@@ -825,12 +1082,23 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
         } else if (typeof link.quality === "string") {
           qualityStr = link.quality;
         }
-        return {
-          name: `HDHub4u ${serverName}`,
-          title: mediaTitle,
-          url: link.url,
+        const sizeStr = formatBytes(link.size);
+        const formatted = formatEclipsiaStream({
+          provider: "HdHub4u",
           quality: qualityStr,
-          size: formatBytes(link.size),
+          server: serverName,
+          size: sizeStr !== "Unknown" ? sizeStr : "",
+          rawText: `${link.fileName || ""} ${link.source || ""} ${result.pageTitle || ""} ${selectedMedia.title || ""}`,
+          epTag,
+          headerMode: "size"
+        });
+        return {
+          name: formatted.name,
+          title: formatted.title,
+          url: link.url,
+          quality: formatted.quality === "2160p" ? "4K" : formatted.quality,
+          size: sizeStr !== "Unknown" ? sizeStr : void 0,
+          language: formatted.language || void 0,
           headers: link.headers || void 0,
           provider: "hdhub4u"
         };

@@ -5,12 +5,21 @@ import {
   extractServerName, formatBytes 
 } from './utils.js';
 import { loadExtractor, getRedirectLinks } from './extractors.js';
+import { formatEclipsiaStream } from '../utils/streamFormatter.js';
 
 async function search(query) {
+  const domain = await getCurrentDomain();
   const today = (new Date()).toISOString().split("T")[0];
-  const searchUrl = `https://search.hdhub4u.glass/collections/post/documents/search?q=${encodeURIComponent(query)}&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=${today}`;
+  const searchUrl = `https://search.pingora.fyi/collections/post/documents/search?q=${encodeURIComponent(query)}&query_by=post_title,category&query_by_weights=4,2&sort_by=sort_by_date:desc&limit=15&highlight_fields=none&use_cache=true&page=1&analytics_tag=${today}`;
   
-  const response = await fetch(searchUrl, { headers: HEADERS });
+  const response = await fetch(searchUrl, {
+    headers: {
+      ...HEADERS,
+      Referer: `${domain}/`,
+      Origin: domain
+    }
+  });
+  if (!response.ok) return [];
   const data = await response.json();
   
   if (!data || !data.hits) return [];
@@ -22,7 +31,7 @@ async function search(query) {
     const year = yearMatch ? parseInt(yearMatch[1] || yearMatch[2]) : null;
     let url = doc.permalink;
     if (url && url.startsWith("/")) {
-      url = `${MAIN_URL}${url}`;
+      url = `${domain}${url}`;
     }
     return {
       title,
@@ -73,7 +82,7 @@ async function getDownloadLinks(mediaUrl) {
       return true;
     });
     
-    return { finalLinks: uniqueFinalLinks, isMovie };
+    return { finalLinks: uniqueFinalLinks, isMovie, pageTitle: $("h1.page-title").text().trim() };
   } else {
     // TV Logic
     const episodeLinksMap = new Map();
@@ -150,14 +159,17 @@ async function getDownloadLinks(mediaUrl) {
         return true;
     });
     
-    return { finalLinks: uniqueFinalLinks, isMovie };
+    return { finalLinks: uniqueFinalLinks, isMovie, pageTitle: $("h1.page-title").text().trim() };
   }
 }
 
 async function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) {
   console.log(`[HDHub4u] Fetching streams for TMDB ID: ${tmdbId}, Type: ${mediaType}`);
   try {
-    const mediaInfo = await getTMDBDetails(tmdbId, mediaType);
+    const [mediaInfo] = await Promise.all([
+      getTMDBDetails(tmdbId, mediaType),
+      getCurrentDomain()
+    ]);
     console.log(`[HDHub4u] TMDB Info: "${mediaInfo.title}" (${mediaInfo.year || "N/A"})`);
     
     const searchQuery = mediaType === "tv" && season ? `${mediaInfo.title} Season ${season}` : mediaInfo.title;
@@ -176,29 +188,40 @@ async function getStreams(tmdbId, mediaType = "movie", season = null, episode = 
       filteredLinks = finalLinks.filter(link => link.episode === episode);
     }
     
+    const epTag = mediaType === "tv" && season && episode
+      ? `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
+      : '';
+
     const streams = filteredLinks.map(link => {
-      let mediaTitle = link.fileName && link.fileName !== "Unknown" ? link.fileName : mediaInfo.title;
-      if (mediaType === "tv" && season && episode) {
-          mediaTitle = `${mediaInfo.title} S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`;
-      }
-      
       const serverName = extractServerName(link.source);
       let qualityStr = "Unknown";
       if (typeof link.quality === "number" && link.quality > 0) {
-          if (link.quality >= 2160) qualityStr = "4K";
+          if (link.quality >= 2160) qualityStr = "2160p";
           else if (link.quality >= 1080) qualityStr = "1080p";
           else if (link.quality >= 720) qualityStr = "720p";
           else if (link.quality >= 480) qualityStr = "480p";
       } else if (typeof link.quality === "string") {
           qualityStr = link.quality;
       }
-      
-      return {
-        name: `HDHub4u ${serverName}`,
-        title: mediaTitle,
-        url: link.url,
+
+      const sizeStr = formatBytes(link.size);
+      const formatted = formatEclipsiaStream({
+        provider: "HdHub4u",
         quality: qualityStr,
-        size: formatBytes(link.size),
+        server: serverName,
+        size: sizeStr !== "Unknown" ? sizeStr : "",
+        rawText: `${link.fileName || ""} ${link.source || ""} ${result.pageTitle || ""} ${selectedMedia.title || ""}`,
+        epTag,
+        headerMode: "size"
+      });
+
+      return {
+        name: formatted.name,
+        title: formatted.title,
+        url: link.url,
+        quality: formatted.quality === "2160p" ? "4K" : formatted.quality,
+        size: sizeStr !== "Unknown" ? sizeStr : undefined,
+        language: formatted.language || undefined,
         headers: link.headers || undefined,
         provider: "hdhub4u"
       };

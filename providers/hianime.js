@@ -1,6 +1,6 @@
 /**
  * hianime - Built from src/hianime/
- * Generated: 2026-06-01T14:20:20.767Z
+ * Generated: 2026-12-28T02:56:53.885Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -118,14 +118,27 @@ function getTmdbShowTitle(tmdbId, mediaType) {
 function resolveMapping(imdbId, season, episode) {
   return __async(this, null, function* () {
     try {
-      const url = `https://id-mapping-api-malid.hf.space/api/resolve?id=${imdbId}&s=${season}&e=${episode}`;
-      const data = yield fetchJson(url);
-      if (data.error)
-        return null;
-      return data;
+      const armUrl = `https://arm.haglund.dev/api/v2/imdb?id=${encodeURIComponent(imdbId)}`;
+      const armData = yield fetchJson(armUrl);
+      if (Array.isArray(armData) && armData.length > 0) {
+        const withMal = armData.filter((item) => item && item.myanimelist);
+        const targetSeason = Number(season || 1);
+        const match = withMal.find((item) => Number(item["themoviedb-season"]) === targetSeason) || (targetSeason === 1 ? withMal[0] : null);
+        if (match) {
+          return { mal_id: match.myanimelist, mal_episode: episode };
+        }
+      }
     } catch (e) {
-      return null;
     }
+    try {
+      const zipUrl = `https://api.ani.zip/mappings?imdb_id=${encodeURIComponent(imdbId)}`;
+      const zipData = yield fetchJson(zipUrl);
+      if (zipData && zipData.mappings && zipData.mappings.mal_id) {
+        return { mal_id: zipData.mappings.mal_id, mal_episode: episode };
+      }
+    } catch (e) {
+    }
+    return null;
   });
 }
 function searchMalId(title, mediaType) {

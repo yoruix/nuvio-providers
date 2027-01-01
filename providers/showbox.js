@@ -248,12 +248,38 @@ function extractFebBoxShare(showboxId, mediaType, seasonNum, episodeNum, uiToken
           const sizeText = $quality.find(".size").text().trim();
           if (streamUrl) {
             const normalizedQuality = getQualityFromName(qualityLabel);
+            const sizeVal = sizeText || file.file_size || "";
+            const cleanSize = sizeVal && !/^unknown$/i.test(sizeVal) ? sizeVal : "";
+            const rawText = String(file.file_name || "").replace(/_/g, " ").replace(/(?<!\d)\./g, " ").replace(/\.(?!\d)/g, " ");
+            const langs = [];
+            const langMap = [
+              ["English", /\b(eng|english)\b/i],
+              ["Hindi", /\b(hin|hindi)\b/i],
+              ["Tamil", /\b(tam|tamil)\b/i],
+              ["Telugu", /\b(tel|telugu)\b/i],
+              ["Japanese", /\b(jap|jpn|japanese)\b/i],
+              ["Korean", /\b(kor|korean)\b/i],
+              ["Spanish", /\b(spa|spanish)\b/i],
+              ["French", /\b(fre|fra|french)\b/i]
+            ];
+            for (const [label, re] of langMap) {
+              if (re.test(rawText)) langs.push(label);
+            }
+            if (langs.length === 0 && /\bdual[\s-]?audio\b/i.test(rawText)) {
+              langs.push("English", "Hindi");
+            }
+            const vCodec = /\b(h\s*265|x265|hevc)\b/i.test(rawText) ? "H.265" : /\b(h\s*264|x264|avc)\b/i.test(rawText) ? "H.264" : "";
+            const hdr = /\b(dv|dolby\s*vision|dovi)\b/i.test(rawText) ? "DV" : /\bhdr\b/i.test(rawText) ? "HDR" : "";
+            const line1 = [normalizedQuality, ...langs, "FebBox"].filter(Boolean).join(" • ");
+            const line2 = [hdr, vCodec].filter(Boolean).join(" • ");
+            const language = langs.length > 0 ? langs.join(", ") : "";
             streams.push({
-              name: `ShowBox FebBox [${normalizedQuality}]`,
-              title: file.file_name,
+              name: ["ShowBox", normalizedQuality, cleanSize || "FebBox"].filter(Boolean).join(" • "),
+              title: [line1, line2].filter(Boolean).join("\n"),
               url: streamUrl,
               quality: normalizedQuality,
-              size: sizeText || file.file_size || "Unknown",
+              size: cleanSize || undefined,
+              language: language || undefined,
               headers: videoHeaders,
               provider: "showbox"
             });
@@ -274,14 +300,9 @@ function processShowBoxResponse(data, mediaInfo, mediaType, seasonNum, episodeNu
       return streams;
     if (!data.versions || !Array.isArray(data.versions) || data.versions.length === 0)
       return streams;
-    let streamTitle = mediaInfo.title || "Unknown Title";
-    if (mediaInfo.year)
-      streamTitle += ` (${mediaInfo.year})`;
-    if (mediaType === "tv" && seasonNum && episodeNum) {
-      streamTitle = `${mediaInfo.title || "Unknown"} S${String(seasonNum).padStart(2, "0")}E${String(episodeNum).padStart(2, "0")}`;
-      if (mediaInfo.year)
-        streamTitle += ` (${mediaInfo.year})`;
-    }
+    const epTag = mediaType === "tv" && seasonNum && episodeNum
+      ? `S${String(seasonNum).padStart(2, "0")}E${String(episodeNum).padStart(2, "0")}`
+      : "";
     data.versions.forEach(function(version, versionIndex) {
       const versionName = version.name || `Version ${versionIndex + 1}`;
       const versionSize = version.size || "Unknown";
@@ -290,18 +311,17 @@ function processShowBoxResponse(data, mediaInfo, mediaType, seasonNum, episodeNu
           if (!link.url)
             return;
           const normalizedQuality = getQualityFromName(link.quality || "Unknown");
-          const linkSize = link.size || versionSize;
-          let streamName = "ShowBox";
-          if (data.versions.length > 1) {
-            streamName += ` V${versionIndex + 1}`;
-          }
-          streamName += ` ${normalizedQuality}`;
+          const linkSize = formatFileSize(link.size || versionSize);
+          const cleanSize = linkSize && linkSize !== "Unknown" ? linkSize : "";
+          const verLabel = data.versions.length > 1 ? `V${versionIndex + 1}` : "";
+          const nameParts = ["ShowBox", normalizedQuality, cleanSize || verLabel].filter(Boolean);
+          const line1 = [normalizedQuality, verLabel || versionName, epTag].filter(Boolean).join(" • ");
           streams.push({
-            name: streamName,
-            title: streamTitle,
+            name: nameParts.join(" • "),
+            title: line1,
             url: link.url,
             quality: normalizedQuality,
-            size: formatFileSize(linkSize),
+            size: linkSize,
             provider: "showbox",
             speed: link.speed || null
           });
