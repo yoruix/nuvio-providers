@@ -271,8 +271,37 @@ async function extractVegadrive(url, referer, qualityHint) {
     }
 }
 
+async function extractFastdl(url, referer, qualityHint) {
+    try {
+        const res = await fetchWithTimeout(url, { headers: { ...HEADERS, Referer: referer } }, 4500);
+        if (!res.ok) return [];
+        const html = await res.text();
+        if (/file is deleted|unavailable/i.test(html)) return [];
+
+        let target = '';
+        const reMatch = html.match(/var\s+reurl\s*=\s*["'](https?:\/\/[^"']+)["']/i);
+        if (reMatch && reMatch[1]) {
+            target = reMatch[1];
+        } else if (res.url && res.url.includes('link=')) {
+            target = res.url;
+        }
+        if (!target) return [];
+
+        const linkMatch = /[?&]link=(https?[^"'&\s]+)/i.exec(target);
+        let directUrl = linkMatch ? linkMatch[1] : target;
+        if (directUrl.includes('%')) {
+            try { directUrl = decodeURIComponent(directUrl); } catch (e) {}
+        }
+        if (!/^https?:\/\//i.test(directUrl)) return [];
+        return [{ server: 'G-Direct', quality: qualityHint || '1080p', url: directUrl, size: '' }];
+    } catch (e) {
+        return [];
+    }
+}
+
 async function resolveTarget(href, referer, qualityHint) {
     const low = href.toLowerCase();
+    if (low.includes('fastdl')) return extractFastdl(href, referer, qualityHint);
     if (low.includes('vcloud')) return extractVcloud(href, referer, qualityHint);
     if (low.includes('hubcloud')) return extractHubCloud(href, referer, qualityHint);
     if (low.includes('vegadrive')) return extractVegadrive(href, referer, qualityHint);
@@ -294,7 +323,7 @@ async function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
         const html = await res.text();
         const $ = cheerio.load(html);
 
-        const hostRe = /vcloud|hubcloud|vegadrive|pixeldrain|gpdl|gdflix|gdlink/i;
+        const hostRe = /fastdl|vcloud|hubcloud|vegadrive|pixeldrain|gpdl|gdflix|gdlink/i;
         let targets = [];
         if (mediaType === 'tv' && episode != null) {
             const epNum = Number(episode);
@@ -378,7 +407,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
         const linkItems = [];
         $('a[href]').each((i, el) => {
             const href = $(el).attr('href');
-            if (!href || !/nexdrive|vcloud|hubcloud|vegadrive|pixeldrain|gpdl|gdflix|gdlink/i.test(href)) return;
+            if (!href || !/nexdrive|fastdl|vcloud|hubcloud|vegadrive|pixeldrain|gpdl|gdflix|gdlink/i.test(href)) return;
             const text = $(el).text().trim();
             if (/batch|zip/i.test(text)) return;
             const ctx = $(el).closest('p, div, h3, h4, h5').prev('h3, h4, h5, p').text() + ' ' + $(el).closest('p, div').text() + ' ' + text;
