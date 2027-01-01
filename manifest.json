@@ -251,7 +251,7 @@
       "id": "net77",
       "name": "Net77",
       "description": "Net77 (NetMirror) multi-audio HLS streams (Hindi, English, Tamil, Telugu, Korean, Japanese)",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -262,7 +262,7 @@
       "formats": [
         "m3u8"
       ],
-      "logo": "https://www.google.com/s2/favicons?domain=net11.cc&sz=128",
+      "logo": "https://www.google.com/s2/favicons?domain=net90.cc&sz=128",
       "contentLanguage": [
         "en",
         "hin",
@@ -276,7 +276,7 @@
       "id": "tj-allinone",
       "name": "TJ All-in-One",
       "description": "Aggregated multi-source streams across 23 sites (movies, series, Hindi dubbed, anime, K-drama)",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
