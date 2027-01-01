@@ -250,7 +250,7 @@
     {
       "id": "net77",
       "name": "Net77",
-      "description": "Net77 (NetMirror) multi-audio HLS streams (Hindi, English, Tamil, Telugu, Korean, Japanese)",
+      "description": "Net77 (NetMirror) — currently blocked upstream by Cloudflare challenge on userver.net90.cc",
       "version": "1.0.1",
       "author": "Arnav",
       "supportedTypes": [
@@ -258,7 +258,7 @@
         "tv"
       ],
       "filename": "providers/net77.js",
-      "enabled": true,
+      "enabled": false,
       "formats": [
         "m3u8"
       ],
@@ -275,8 +275,8 @@
     {
       "id": "tj-allinone",
       "name": "TJ All-in-One",
-      "description": "Aggregated multi-source streams across 23 sites (movies, series, Hindi dubbed, anime, K-drama)",
-      "version": "1.0.1",
+      "description": "Aggregated multi-source streams (321MoviesUK, Movies4u, SSRMovies, KatMovieHD, PikaHD & more — optimized for Nuvio Android)",
+      "version": "1.0.2",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
