@@ -273,7 +273,7 @@ async function extractVegadrive(url, referer, qualityHint) {
 
 async function extractFastdl(url, referer, qualityHint) {
     try {
-        const res = await fetchWithTimeout(url, { headers: { ...HEADERS, Referer: referer } }, 4500);
+        const res = await fetchWithTimeout(url, { headers: { ...HEADERS, Referer: referer } }, 8000);
         if (!res.ok) return [];
         const html = await res.text();
         if (/file is deleted|unavailable/i.test(html)) return [];
@@ -318,7 +318,7 @@ async function resolveTarget(href, referer, qualityHint) {
 
 async function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
     try {
-        const res = await fetchWithTimeout(url, { headers: { ...HEADERS, Referer: referer } }, 4500);
+        const res = await fetchWithTimeout(url, { headers: { ...HEADERS, Referer: referer } }, 7000);
         if (!res.ok) return [];
         const html = await res.text();
         const $ = cheerio.load(html);

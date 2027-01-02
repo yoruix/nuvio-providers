@@ -1,6 +1,6 @@
 /**
  * rogmovies - Built from src/rogmovies/
- * Generated: 2027-01-02T05:43:35.961Z
+ * Generated: 2027-01-02T05:49:18.850Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -613,7 +613,7 @@ function extractVegadrive(url, referer, qualityHint) {
 function extractFastdl(url, referer, qualityHint) {
   return __async(this, null, function* () {
     try {
-      const res = yield fetchWithTimeout(url, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer }) }, 4500);
+      const res = yield fetchWithTimeout(url, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer }) }, 8e3);
       if (!res.ok)
         return [];
       const html = yield res.text();
@@ -670,7 +670,7 @@ function resolveTarget(href, referer, qualityHint) {
 function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
   return __async(this, null, function* () {
     try {
-      const res = yield fetchWithTimeout(url, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer }) }, 4500);
+      const res = yield fetchWithTimeout(url, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer }) }, 7e3);
       if (!res.ok)
         return [];
       const html = yield res.text();
