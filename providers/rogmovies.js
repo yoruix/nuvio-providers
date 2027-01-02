@@ -361,23 +361,21 @@ function decodeBase64(str) {
   }
 }
 function getDomain() {
-  return __async(this, null, function* () {
-    if (cachedDomain && Date.now() - cachedAt < 36e5)
-      return cachedDomain;
-    try {
-      const res = yield fetchWithTimeout(DOMAINS_URL, { headers: { "User-Agent": "Mozilla/5.0" } }, 2000);
-      if (res.ok) {
-        const data = yield res.json();
-        if (data.rogmovies) {
+  if (!cachedDomain) {
+    cachedDomain = FALLBACK_DOMAIN;
+    cachedAt = Date.now();
+    // Refresh domains.json in background without blocking current stream lookup
+    fetchWithTimeout(DOMAINS_URL, { headers: { "User-Agent": "Mozilla/5.0" } }, 2000)
+      .then((res) => (res && res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && data.rogmovies) {
           cachedDomain = data.rogmovies.replace(/\/$/, "");
           cachedAt = Date.now();
-          return cachedDomain;
         }
-      }
-    } catch (e) {
-    }
-    return FALLBACK_DOMAIN;
-  });
+      })
+      .catch(() => {});
+  }
+  return Promise.resolve(cachedDomain);
 }
 function getTmdbInfo(tmdbId, mediaType) {
   return __async(this, null, function* () {
@@ -741,10 +739,11 @@ function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
 function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) {
   return __async(this, null, function* () {
     const startedAt = Date.now();
-    const TOTAL_BUDGET_MS = 12200;
-    const budgetLeft = (minMs = 1200) => Math.max(minMs, TOTAL_BUDGET_MS - (Date.now() - startedAt));
+    const TOTAL_BUDGET_MS = 11200;
+    const budgetLeft = (minMs = 1000) => Math.max(minMs, TOTAL_BUDGET_MS - (Date.now() - startedAt));
     try {
-      const [domain, info] = yield Promise.all([getDomain(), getTmdbInfo(tmdbId, mediaType)]);
+      const domain = yield getDomain();
+      const info = yield getTmdbInfo(tmdbId, mediaType);
       if (!info.title)
         return [];
 
@@ -764,23 +763,21 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
         return list.find((d) => (d.post_title || "").toLowerCase().replace(/[^a-z0-9]/g, "").includes(norm)) || null;
       };
 
-      // Search by title directly (query_by=post_title,category does not index imdb_id, avoiding a wasted 6s round-trip)
       const cleanTitle = info.title.replace(/[:–—-]+/g, " ").replace(/\s+/g, " ").trim();
       let searchRes = yield fetchWithTimeout(
         `${domain}/ts-search.php?q=${encodeURIComponent(cleanTitle)}&query_by=post_title,category&per_page=15`,
         { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: `${domain}/` }) },
-        Math.min(4500, budgetLeft(1500))
+        Math.min(3500, budgetLeft(1200))
       );
       let searchData = searchRes.ok ? yield searchRes.json() : { hits: [] };
       let docs = (searchData.hits || []).map((h) => h.document).filter(Boolean);
       let match = findMatch(docs);
 
-      // Fallback: if cleanTitle had no hit and imdbId exists, try imdb_id search only if enough budget remains
-      if (!match && info.imdbId && Date.now() - startedAt < 6500) {
+      if (!match && info.imdbId && Date.now() - startedAt < 5000) {
         searchRes = yield fetchWithTimeout(
           `${domain}/ts-search.php?q=${encodeURIComponent(info.imdbId)}&query_by=imdb_id,post_title&per_page=15`,
           { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: `${domain}/` }) },
-          Math.min(3500, budgetLeft(1200))
+          Math.min(2800, budgetLeft(1000))
         );
         searchData = searchRes.ok ? yield searchRes.json() : { hits: [] };
         docs = (searchData.hits || []).map((h) => h.document).filter(Boolean);
@@ -794,7 +791,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
       const postRes = yield fetchWithTimeout(
         postUrl,
         { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: `${domain}/` }) },
-        Math.min(4500, budgetLeft(1500))
+        Math.min(3500, budgetLeft(1200))
       );
       if (!postRes.ok)
         return [];
@@ -824,23 +821,27 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
           filtered = sFiltered;
       }
       const seenHref = /* @__PURE__ */ new Set();
+      // Pick top 3 links (prioritizing 1080p/720p direct hosts first) so mobile resolves fast within 11.2s
       const uniqueItems = filtered.filter((it) => {
         if (seenHref.has(it.href))
           return false;
         seenHref.add(it.href);
         return true;
-      }).slice(0, 5);
+      }).slice(0, 3);
+
       const collected = [];
-      const resolveWindow = Math.max(1500, Math.min(6000, TOTAL_BUDGET_MS - (Date.now() - startedAt)));
+      const resolveWindow = Math.max(1200, Math.min(4800, TOTAL_BUDGET_MS - (Date.now() - startedAt)));
       yield new Promise((resolve) => {
         let remaining = uniqueItems.length;
         if (!remaining)
           return resolve();
         let done = false;
+        let graceTimer = null;
         const finish = () => {
           if (!done) {
             done = true;
             clearTimeout(timer);
+            if (graceTimer) clearTimeout(graceTimer);
             resolve();
           }
         };
@@ -849,9 +850,13 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
           const task = /nexdrive/i.test(it.href) ? resolveNexdrive(it.href, postUrl, mediaType, episode, it.quality) : resolveTarget(it.href, postUrl, it.quality);
           task.then(
             (items) => {
-              if (!done && Array.isArray(items)) {
+              if (!done && Array.isArray(items) && items.length > 0) {
                 for (let k = 0; k < items.length; k++) {
                   collected.push(__spreadProps(__spreadValues({}, items[k]), { ctx: it.ctx }));
+                }
+                // Early return: once we have >= 2 streams, give other hosts 800ms grace then return immediately
+                if (collected.length >= 2 && !graceTimer) {
+                  graceTimer = setTimeout(finish, 800);
                 }
               }
             },
