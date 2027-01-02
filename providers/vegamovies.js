@@ -365,7 +365,7 @@ function getDomain() {
     if (cachedDomain && Date.now() - cachedAt < 36e5)
       return cachedDomain;
     try {
-      const res = yield fetchWithTimeout(DOMAINS_URL, { headers: { "User-Agent": "Mozilla/5.0" } }, 3500);
+      const res = yield fetchWithTimeout(DOMAINS_URL, { headers: { "User-Agent": "Mozilla/5.0" } }, 2000);
       if (res.ok) {
         const data = yield res.json();
         if (data.vegamovies) {
@@ -740,17 +740,14 @@ function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
 }
 function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) {
   return __async(this, null, function* () {
+    const startedAt = Date.now();
+    const TOTAL_BUDGET_MS = 12200;
+    const budgetLeft = (minMs = 1200) => Math.max(minMs, TOTAL_BUDGET_MS - (Date.now() - startedAt));
     try {
       const [domain, info] = yield Promise.all([getDomain(), getTmdbInfo(tmdbId, mediaType)]);
       if (!info.title)
         return [];
-      const query = info.imdbId || info.title;
-      let searchRes = yield fetchWithTimeout(
-        `${domain}/ts-search.php?q=${encodeURIComponent(query)}&query_by=post_title,category&per_page=15`,
-        { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: `${domain}/` }) },
-        6e3
-      );
-      let searchData = searchRes.ok ? yield searchRes.json() : { hits: [] };
+
       const findMatch = (list) => {
         if (info.imdbId) {
           const imdbMatches = list.filter((d) => d.imdb_id === info.imdbId);
@@ -766,22 +763,39 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
         const norm = info.title.toLowerCase().replace(/[^a-z0-9]/g, "");
         return list.find((d) => (d.post_title || "").toLowerCase().replace(/[^a-z0-9]/g, "").includes(norm)) || null;
       };
+
+      // Search by title directly (query_by=post_title,category does not index imdb_id, avoiding a wasted 6s round-trip)
+      const cleanTitle = info.title.replace(/[:–—-]+/g, " ").replace(/\s+/g, " ").trim();
+      let searchRes = yield fetchWithTimeout(
+        `${domain}/ts-search.php?q=${encodeURIComponent(cleanTitle)}&query_by=post_title,category&per_page=15`,
+        { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: `${domain}/` }) },
+        Math.min(4500, budgetLeft(1500))
+      );
+      let searchData = searchRes.ok ? yield searchRes.json() : { hits: [] };
       let docs = (searchData.hits || []).map((h) => h.document).filter(Boolean);
       let match = findMatch(docs);
-      if (!match && info.imdbId) {
+
+      // Fallback: if cleanTitle had no hit and imdbId exists, try imdb_id search only if enough budget remains
+      if (!match && info.imdbId && Date.now() - startedAt < 6500) {
         searchRes = yield fetchWithTimeout(
-          `${domain}/ts-search.php?q=${encodeURIComponent(info.title)}&query_by=post_title,category&per_page=15`,
+          `${domain}/ts-search.php?q=${encodeURIComponent(info.imdbId)}&query_by=imdb_id,post_title&per_page=15`,
           { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: `${domain}/` }) },
-          6e3
+          Math.min(3500, budgetLeft(1200))
         );
         searchData = searchRes.ok ? yield searchRes.json() : { hits: [] };
         docs = (searchData.hits || []).map((h) => h.document).filter(Boolean);
         match = findMatch(docs);
       }
+
       if (!match || !match.permalink)
         return [];
+
       const postUrl = match.permalink.startsWith("http") ? match.permalink : `${domain}${match.permalink}`;
-      const postRes = yield fetchWithTimeout(postUrl, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: `${domain}/` }) }, 7e3);
+      const postRes = yield fetchWithTimeout(
+        postUrl,
+        { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: `${domain}/` }) },
+        Math.min(4500, budgetLeft(1500))
+      );
       if (!postRes.ok)
         return [];
       const postHtml = yield postRes.text();
@@ -815,8 +829,9 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
           return false;
         seenHref.add(it.href);
         return true;
-      }).slice(0, 6);
+      }).slice(0, 5);
       const collected = [];
+      const resolveWindow = Math.max(1500, Math.min(6000, TOTAL_BUDGET_MS - (Date.now() - startedAt)));
       yield new Promise((resolve) => {
         let remaining = uniqueItems.length;
         if (!remaining)
@@ -829,7 +844,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
             resolve();
           }
         };
-        const timer = setTimeout(finish, 8500);
+        const timer = setTimeout(finish, resolveWindow);
         uniqueItems.forEach((it) => {
           const task = /nexdrive/i.test(it.href) ? resolveNexdrive(it.href, postUrl, mediaType, episode, it.quality) : resolveTarget(it.href, postUrl, it.quality);
           task.then(
