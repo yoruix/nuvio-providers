@@ -1,6 +1,6 @@
 /**
  * rogmovies - Built from src/rogmovies/
- * Generated: 2027-01-02T05:49:18.850Z
+ * Generated: 2027-01-02T05:57:37.044Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -674,29 +674,44 @@ function resolveNexdrive(url, referer, mediaType, episode, qualityHint) {
       if (!res.ok)
         return [];
       const html = yield res.text();
-      const $ = import_cheerio_without_node_native.default.load(html);
       const hostRe = /fastdl|vcloud|hubcloud|vegadrive|pixeldrain|gpdl|gdflix|gdlink/i;
       let targets = [];
       if (mediaType === "tv" && episode != null) {
         const epNum = Number(episode);
         const epRe = new RegExp(`(?:Episodes?|Ep)\\s*:?\\s*0?${epNum}(?!\\d)`, "i");
-        $("h3, h4, h5, strong, b").each((i, el) => {
-          const txt = $(el).text().trim();
-          if (epRe.test(txt)) {
-            let next = $(el).next();
-            while (next.length && !/^h[1-6]$/i.test(next.get(0).tagName)) {
-              next.find("a[href]").each((j, a) => {
-                const href = $(a).attr("href");
-                if (href && hostRe.test(href))
-                  targets.push(href);
-              });
-              next = next.next();
+        const headingRe = /<(h[1-6]|strong|b)[^>]*>([\s\S]*?)<\/\1>/gi;
+        const headings = [];
+        let hm;
+        while ((hm = headingRe.exec(html)) !== null) {
+          const txt = hm[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+          headings.push({ txt, start: hm.index, end: hm.index + hm[0].length, isH: hm[1].toLowerCase().startsWith("h") });
+        }
+        for (let i = 0; i < headings.length; i++) {
+          if (!epRe.test(headings[i].txt))
+            continue;
+          let sliceEnd = html.length;
+          for (let j = i + 1; j < headings.length; j++) {
+            if (headings[j].isH || /(?:Episodes?|Ep)\s*:?\s*\d+/i.test(headings[j].txt)) {
+              sliceEnd = headings[j].start;
+              break;
             }
           }
-        });
+          const block = html.slice(headings[i].end, Math.min(sliceEnd, headings[i].end + 4e3));
+          const aRe = /href\s*=\s*["'](https?:\/\/[^"']+)["']/gi;
+          let am;
+          while ((am = aRe.exec(block)) !== null) {
+            if (hostRe.test(am[1]))
+              targets.push(am[1]);
+          }
+        }
       }
       if (targets.length === 0) {
-        targets = $("a[href]").map((i, el) => $(el).attr("href")).get().filter((h) => h && hostRe.test(h));
+        const aRe = /href\s*=\s*["'](https?:\/\/[^"']+)["']/gi;
+        let am;
+        while ((am = aRe.exec(html)) !== null) {
+          if (hostRe.test(am[1]))
+            targets.push(am[1]);
+        }
       }
       const uniqueTargets = [...new Set(targets)].slice(0, 5);
       const extracted = yield Promise.all(uniqueTargets.map((t) => resolveTarget(t, url, qualityHint)));
@@ -716,7 +731,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
       let searchRes = yield fetchWithTimeout(
         `${domain}/ts-search.php?q=${encodeURIComponent(query)}&query_by=post_title,category&per_page=15`,
         { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: `${domain}/` }) },
-        5e3
+        6e3
       );
       let searchData = searchRes.ok ? yield searchRes.json() : { hits: [] };
       const findMatch = (list) => {
@@ -740,7 +755,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
         searchRes = yield fetchWithTimeout(
           `${domain}/ts-search.php?q=${encodeURIComponent(info.title)}&query_by=post_title,category&per_page=15`,
           { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: `${domain}/` }) },
-          5e3
+          6e3
         );
         searchData = searchRes.ok ? yield searchRes.json() : { hits: [] };
         docs = (searchData.hits || []).map((h) => h.document).filter(Boolean);
@@ -749,23 +764,27 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
       if (!match || !match.permalink)
         return [];
       const postUrl = match.permalink.startsWith("http") ? match.permalink : `${domain}${match.permalink}`;
-      const postRes = yield fetchWithTimeout(postUrl, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: `${domain}/` }) }, 5e3);
+      const postRes = yield fetchWithTimeout(postUrl, { headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: `${domain}/` }) }, 7e3);
       if (!postRes.ok)
         return [];
       const postHtml = yield postRes.text();
-      const $ = import_cheerio_without_node_native.default.load(postHtml);
+      const hostRe = /nexdrive|fastdl|vcloud|hubcloud|vegadrive|pixeldrain|gpdl|gdflix|gdlink/i;
       const linkItems = [];
-      $("a[href]").each((i, el) => {
-        const href = $(el).attr("href");
-        if (!href || !/nexdrive|fastdl|vcloud|hubcloud|vegadrive|pixeldrain|gpdl|gdflix|gdlink/i.test(href))
-          return;
-        const text = $(el).text().trim();
+      const aRe = /<a\b[^>]*href\s*=\s*["'](https?:\/\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+      let am;
+      while ((am = aRe.exec(postHtml)) !== null) {
+        const href = am[1];
+        if (!href || !hostRe.test(href))
+          continue;
+        const text = am[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
         if (/batch|zip/i.test(text))
-          return;
-        const ctx = $(el).closest("p, div, h3, h4, h5").prev("h3, h4, h5, p").text() + " " + $(el).closest("p, div").text() + " " + text;
+          continue;
+        const prevSlice = postHtml.slice(Math.max(0, am.index - 450), am.index);
+        const prevText = prevSlice.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        const ctx = prevText.slice(-220) + " " + text;
         const quality = detectQuality(ctx, "1080p");
         linkItems.push({ href, quality, ctx });
-      });
+      }
       let filtered = linkItems;
       if (mediaType === "tv" && season != null) {
         const sRe = new RegExp(`(?:Season\\s*0?${season}\\b|\\bS0?${season}\\b)`, "i");

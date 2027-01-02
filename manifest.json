@@ -138,7 +138,7 @@
       "id": "vegamovies",
       "name": "VegaMovies",
       "description": "VegaMovies dual-audio movies and web series",
-      "version": "1.0.9",
+      "version": "1.1.0",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -184,7 +184,7 @@
       "id": "rogmovies",
       "name": "RogMovies",
       "description": "RogMovies Bollywood and Indian movies & series",
-      "version": "1.0.9",
+      "version": "1.1.0",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
