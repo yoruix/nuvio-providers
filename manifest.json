@@ -157,6 +157,30 @@
       ]
     },
     {
+      "id": "vegamovies34",
+      "name": "VegaMovies34",
+      "description": "VegaMovies34 (vegamovies34.co.in) FastDL R2 & PixelDrain dual-audio movies and web series",
+      "version": "1.0.0",
+      "author": "Arnav",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/vegamovies34.js",
+      "enabled": true,
+      "formats": [
+        "mkv",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=vegamovies34.co.in&sz=128",
+      "contentLanguage": [
+        "en",
+        "hin",
+        "ta",
+        "te"
+      ]
+    },
+    {
       "id": "rogmovies",
       "name": "RogMovies",
       "description": "RogMovies Bollywood and Indian movies & series",
