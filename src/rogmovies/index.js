@@ -13,14 +13,31 @@ const HEADERS = {
 let cachedDomain = null;
 let cachedAt = 0;
 
-function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
-    return fetch(url, {
-        ...options,
-        signal: controller ? controller.signal : undefined
-    }).finally(() => {
-        if (timer) clearTimeout(timer);
+function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+    return new Promise((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+            if (!settled) {
+                settled = true;
+                reject(new Error('Timeout after ' + timeoutMs + 'ms'));
+            }
+        }, timeoutMs);
+        fetch(url, options).then(
+            (res) => {
+                if (!settled) {
+                    settled = true;
+                    clearTimeout(timer);
+                    resolve(res);
+                }
+            },
+            (err) => {
+                if (!settled) {
+                    settled = true;
+                    clearTimeout(timer);
+                    reject(err);
+                }
+            }
+        );
     });
 }
 
@@ -445,19 +462,45 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
             return true;
         }).slice(0, 6);
 
-        const results = await Promise.all(uniqueItems.map(async (it) => {
-            const items = /nexdrive/i.test(it.href)
-                ? await resolveNexdrive(it.href, postUrl, mediaType, episode, it.quality)
-                : await resolveTarget(it.href, postUrl, it.quality);
-            return items.map(r => ({ ...r, ctx: it.ctx }));
-        }));
+        const collected = [];
+        await new Promise((resolve) => {
+            let remaining = uniqueItems.length;
+            if (!remaining) return resolve();
+            let done = false;
+            const finish = () => {
+                if (!done) {
+                    done = true;
+                    clearTimeout(timer);
+                    resolve();
+                }
+            };
+            const timer = setTimeout(finish, 8500);
+            uniqueItems.forEach((it) => {
+                const task = /nexdrive/i.test(it.href)
+                    ? resolveNexdrive(it.href, postUrl, mediaType, episode, it.quality)
+                    : resolveTarget(it.href, postUrl, it.quality);
+                task.then(
+                    (items) => {
+                        if (!done && Array.isArray(items)) {
+                            for (let k = 0; k < items.length; k++) {
+                                collected.push({ ...items[k], ctx: it.ctx });
+                            }
+                        }
+                    },
+                    () => {}
+                ).then(() => {
+                    remaining--;
+                    if (remaining <= 0) finish();
+                });
+            });
+        });
 
         const epTag = mediaType === 'tv' && season != null && episode != null
             ? `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
             : '';
 
         const seen = new Set();
-        return results.flat().filter(r => {
+        return collected.filter(r => {
             if (!r || !r.url || seen.has(r.url)) return false;
             seen.add(r.url);
             return true;
