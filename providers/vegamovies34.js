@@ -1,6 +1,6 @@
 /**
  * vegamovies34 - Built from src/vegamovies34/
- * Generated: 2027-01-02T05:13:42.934Z
+ * Generated: 2027-01-02T05:41:13.520Z
  */
 var __async = (__this, __arguments, generator) => {
   return new Promise((resolve, reject) => {
@@ -541,7 +541,7 @@ function parseNexdriveLinksFromPost(html, postTitle) {
   let m;
   while ((m = tokenRe.exec(body)) !== null) {
     const inner = m[1];
-    const linkMatch = inner.match(/href="(https?:\/\/[^"]*(?:nexdrive|fast-dl\.in)[^"]*)"/i);
+    const linkMatch = inner.match(/href="(https?:\/\/[^"]*(?:nexdrive|fast-dl\.[a-z]+)[^"]*)"/i);
     if (linkMatch) {
       const url = decodeHtml(linkMatch[1]);
       if (seen[url])
@@ -563,7 +563,7 @@ function parseNexdriveLinksFromPost(html, postTitle) {
     }
   }
   if (!out.length) {
-    const fbRe = /href="(https?:\/\/[^"]*(?:nexdrive\.[a-z]+|fast-dl\.in)\/[^"]+)"/gi;
+    const fbRe = /href="(https?:\/\/[^"]*(?:nexdrive\.[a-z]+|fast-dl\.[a-z]+)\/[^"]+)"/gi;
     while ((m = fbRe.exec(body)) !== null) {
       const url = decodeHtml(m[1]);
       if (seen[url])
@@ -586,7 +586,7 @@ function parseFastDlLinksFromNexdrive(html, isTv, targetEpisode) {
     const clean = decodeHtml(url);
     if (!clean || seen[clean])
       return;
-    if (!/fast-dl\.in\/dl\//i.test(clean))
+    if (!/fast-dl\.[a-z]+\/dl\//i.test(clean))
       return;
     seen[clean] = 1;
     out.push(clean);
@@ -598,7 +598,7 @@ function parseFastDlLinksFromNexdrive(html, isTv, targetEpisode) {
       const block = sm[1];
       const epMatch = block.match(/ep(?:isode)?s?\s*[:\-]?\s*0*(\d+)\b/i);
       if (epMatch && parseInt(epMatch[1], 10) === targetEpisode) {
-        const lr = /href="(https?:\/\/fast-dl\.in\/dl\/[^"]+)"/gi;
+        const lr = /href="(https?:\/\/fast-dl\.[a-z]+\/dl\/[^"]+)"/gi;
         let lm;
         while ((lm = lr.exec(block)) !== null)
           add(lm[1]);
@@ -611,14 +611,14 @@ function parseFastDlLinksFromNexdrive(html, isTv, targetEpisode) {
       );
       const em = html.match(epRe);
       if (em) {
-        const lr = /href="(https?:\/\/fast-dl\.in\/dl\/[^"]+)"/gi;
+        const lr = /href="(https?:\/\/fast-dl\.[a-z]+\/dl\/[^"]+)"/gi;
         let lm;
         while ((lm = lr.exec(em[1])) !== null)
           add(lm[1]);
       }
     }
   } else {
-    const lr = /href="(https?:\/\/fast-dl\.in\/dl\/[^"]+)"/gi;
+    const lr = /href="(https?:\/\/fast-dl\.[a-z]+\/dl\/[^"]+)"/gi;
     let lm;
     while ((lm = lr.exec(html)) !== null)
       add(lm[1]);
@@ -835,7 +835,7 @@ function getStreams(tmdbId, mediaType = "movie", season = 1, episode = 1) {
               rawText: tier.rawText,
               epTag
             };
-            if (/fast-dl\.in\/dl\//i.test(tier.url)) {
+            if (/fast-dl\.[a-z]+\/dl\//i.test(tier.url)) {
               return yield resolveFastDlPage(tier.url, metaInfo);
             }
             const ndHtml = yield fetchText(tier.url, post.url, 9e3);
