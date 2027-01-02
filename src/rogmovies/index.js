@@ -371,30 +371,32 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
         );
         let searchData = searchRes.ok ? await searchRes.json() : { hits: [] };
 
-        if ((!searchData.hits || searchData.hits.length === 0) && info.imdbId) {
+        const findMatch = (list) => {
+            if (info.imdbId) {
+                const imdbMatches = list.filter(d => d.imdb_id === info.imdbId);
+                if (mediaType === 'tv' && season != null && imdbMatches.length > 1) {
+                    const sRe = new RegExp(`(?:Season\\s*0?${season}\\b|\\bS0?${season}\\b)`, 'i');
+                    const sHit = imdbMatches.find(d => sRe.test(d.post_title || '') || sRe.test(d.permalink || ''));
+                    if (sHit) return sHit;
+                }
+                if (imdbMatches.length > 0) return imdbMatches[0];
+            }
+            const norm = info.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+            return list.find(d => (d.post_title || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(norm)) || null;
+        };
+
+        let docs = (searchData.hits || []).map(h => h.document).filter(Boolean);
+        let match = findMatch(docs);
+
+        if (!match && info.imdbId) {
             searchRes = await fetchWithTimeout(
                 `${domain}/ts-search.php?q=${encodeURIComponent(info.title)}&query_by=post_title,category&per_page=15`,
                 { headers: { ...HEADERS, Referer: `${domain}/` } },
                 5000
             );
             searchData = searchRes.ok ? await searchRes.json() : { hits: [] };
-        }
-
-        const docs = (searchData.hits || []).map(h => h.document).filter(Boolean);
-        if (docs.length === 0) return [];
-
-        let match = null;
-        if (info.imdbId) {
-            const imdbMatches = docs.filter(d => d.imdb_id === info.imdbId);
-            if (mediaType === 'tv' && season != null && imdbMatches.length > 1) {
-                const sRe = new RegExp(`(?:Season\\s*0?${season}\\b|\\bS0?${season}\\b)`, 'i');
-                match = imdbMatches.find(d => sRe.test(d.post_title || '') || sRe.test(d.permalink || ''));
-            }
-            if (!match) match = imdbMatches[0];
-        }
-        if (!match) {
-            const norm = info.title.toLowerCase().replace(/[^a-z0-9]/g, '');
-            match = docs.find(d => (d.post_title || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(norm)) || null;
+            docs = (searchData.hits || []).map(h => h.document).filter(Boolean);
+            match = findMatch(docs);
         }
         if (!match || !match.permalink) return [];
 
