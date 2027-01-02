@@ -138,7 +138,7 @@
       "id": "vegamovies",
       "name": "VegaMovies",
       "description": "VegaMovies dual-audio movies and web series",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -184,7 +184,7 @@
       "id": "rogmovies",
       "name": "RogMovies",
       "description": "RogMovies Bollywood and Indian movies & series",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "author": "Arnav",
       "supportedTypes": [
         "movie",
@@ -226,8 +226,8 @@
     {
       "id": "castle",
       "name": "Castle",
-      "description": "Multi Lang provider",
-      "version": "1.0.3",
+      "description": "Multi Lang provider (note: getVideo2 may return inBlacklist on blocked/datacenter IPs)",
+      "version": "1.0.4",
       "author": "Arnav",
       "supportedTypes": [
         "movie",

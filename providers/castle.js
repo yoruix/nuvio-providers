@@ -244,8 +244,12 @@ function searchCastle(securityKey, keyword, page = 1, size = 30) {
     const response = yield makeRequest(url);
     const cipher = yield extractCipherFromResponse(response);
     const decrypted = yield decryptCastle(cipher, securityKey);
-    return JSON.parse(decrypted);
+    return safeParseCastleJson(decrypted);
   });
+}
+function safeParseCastleJson(raw) {
+  const fixed = String(raw || "").replace(/("(?:id|movieId|episodeId|seasonId|languageId|parentId|relateId)"\s*:\s*)(-?\d{15,})/g, '$1"$2"');
+  return JSON.parse(fixed);
 }
 function getDetails(securityKey, movieId) {
   return __async(this, null, function* () {
@@ -254,7 +258,7 @@ function getDetails(securityKey, movieId) {
     const response = yield makeRequest(url);
     const cipher = yield extractCipherFromResponse(response);
     const decrypted = yield decryptCastle(cipher, securityKey);
-    return JSON.parse(decrypted);
+    return safeParseCastleJson(decrypted);
   });
 }
 function getVideoV1(securityKey, movieId, episodeId, languageId, resolution = 2) {
@@ -282,7 +286,7 @@ function getVideoV1(securityKey, movieId, episodeId, languageId, resolution = 2)
     });
     const cipher = yield extractCipherFromResponse(response);
     const decrypted = yield decryptCastle(cipher, securityKey);
-    return JSON.parse(decrypted);
+    return safeParseCastleJson(decrypted);
   });
 }
 function getVideo2(securityKey, movieId, episodeId, resolution = 2) {
@@ -309,7 +313,7 @@ function getVideo2(securityKey, movieId, episodeId, resolution = 2) {
     });
     const cipher = yield extractCipherFromResponse(response);
     const decrypted = yield decryptCastle(cipher, securityKey);
-    return JSON.parse(decrypted);
+    return safeParseCastleJson(decrypted);
   });
 }
 function findCastleMovieId(securityKey, tmdbInfo) {

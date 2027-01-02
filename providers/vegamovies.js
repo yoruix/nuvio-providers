@@ -1,6 +1,6 @@
 /**
  * vegamovies - Built from src/vegamovies/
- * Generated: 2027-01-01T05:13:51.661Z
+ * Generated: 2027-01-02T05:21:35.089Z
  */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -742,7 +742,7 @@ function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) 
       }
       if (!match) {
         const norm = info.title.toLowerCase().replace(/[^a-z0-9]/g, "");
-        match = docs.find((d) => (d.post_title || "").toLowerCase().replace(/[^a-z0-9]/g, "").includes(norm)) || docs[0];
+        match = docs.find((d) => (d.post_title || "").toLowerCase().replace(/[^a-z0-9]/g, "").includes(norm)) || null;
       }
       if (!match || !match.permalink)
         return [];

@@ -394,7 +394,7 @@ async function getStreams(tmdbId, mediaType = 'movie', season = null, episode = 
         }
         if (!match) {
             const norm = info.title.toLowerCase().replace(/[^a-z0-9]/g, '');
-            match = docs.find(d => (d.post_title || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(norm)) || docs[0];
+            match = docs.find(d => (d.post_title || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(norm)) || null;
         }
         if (!match || !match.permalink) return [];
 
